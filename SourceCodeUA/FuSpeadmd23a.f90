@@ -1,6 +1,6 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 MODULE SpeadParms
-	USE GlobConst, only:nmx,ID,Tc,CvRes_R,etaMax,Rgas,RgasCal,zeroTol,etaPure,bVolCc_mol,LOUD,tKmin !need most of GlobConst here  
+	USE GlobConst, only:nmx,ID,Tc,CvRes_R,etaMax,Rgas,RgasCal,zeroTol,etaPure,bVolCc_mol,LOUD,tKmin !need most of GlobConst here
 	USE Assoc !need all of assoc so USE SpeadParms automatically includes Assoc
 	DoublePrecision zRefCoeff(nmx,5),a1Coeff(nmx,5),a2Coeff(nmx,5),vMolecNm3(nmx),AresRep_RT !,rMwPlus(nmx)
 	!,tKmin(nmx) !promoted to GlobConst
@@ -15,25 +15,25 @@ MODULE SpeadParms
 END MODULE SpeadParms
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	SUBROUTINE GetmixCas(nComps,idCasPas,iErrCode,errMsgPas)
-	!  Purpose:	load up the parms for tpt, including HbParms. We only load hbonding parameters for types that actually hbond.  
+	!  Purpose:	load up the parms for tpt, including HbParms. We only load hbonding parameters for types that actually hbond.
 	!			This makes the summations and arrays more compact in the Wertheim functions.
-	!  
+	!
 	!  PROGRAMMED BY:  JRE 2/02
 	!  REVISION DATE:  2/93 - FOR ESD COMPATIBILITY JRE
-	! 
+	!
 	!  LOOKS UP THE TPT PROPERTIES AND RETURNS them in Assoc and SpeadParms
 	!
 	!  INPUT
 	!    ID - VECTOR OF COMPONENT ID'S INPUT FOR COMPUTATIONS
 	!  OUTPUT
     !  Reference: Elliott, FPE, 416:27-41 (2016);  10.1016/j.fluid.2015.10.013
-	USE GlobConst,  only: PGLinputDir,idCas,ID
+	USE GlobConst,  only: idCas,ID
 	USE Assoc
 	IMPLICIT DOUBLEPRECISION(A-H,O-Z)
 	!PARAMETER(ndb=1555,listPool=1000)
 	character*77 errMsgPas
-	!	integer GetBIPs
-	integer idComp(nComps),idCasPas(nComps) !localType is an index of just the types occuring in the current mixture.  
+	integer nComps,iErrCode,ier
+	integer idComp(nComps),idCasPas(nComps) !localType is an index of just the types occuring in the current mixture.
 	!e.g. localType(101)=1 means that the 1st type encountered during reading the dbase was type 101.
 	idCas(1:nComps)=idCasPas(1:nComps)
 	call IdDipprLookup(nComps,idCasPas,ier,errMsgPas) ! ID is USEs GlobConst
@@ -45,16 +45,13 @@ END MODULE SpeadParms
 
 	!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	SUBROUTINE GetTpt(nComps,idComp,iErrCode,errMsgPas)
-	!  Purpose:	load the parms for tpt, including HbParms. We only load hbonding parameters for types that actually hbond.  
+	!  Purpose:	load the parms for tpt, including HbParms. We only load hbonding parameters for types that actually hbond.
 	!           This makes the summations and arrays more compact in the Wertheim functions.
-	!  
 	!  PROGRAMMED BY:  JRE 2/02
-	! 
 	!  LOOKS UP THE TPT PROPERTIES AND RETURNS them in USEd Assoc and SpeadParms
-	!
 	!  INPUT
-    !	 nComps - # of compounds to look up
-	!    idComp - VECTOR OF COMPONENT DIPPR ID'S FOR COMPUTATIONS
+  !	 		nComps - # of compounds to look up
+	!			idComp - VECTOR OF COMPONENT DIPPR ID'S FOR COMPUTATIONS
 	!  OUTPUT
 	USE GlobConst
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
@@ -62,15 +59,21 @@ END MODULE SpeadParms
 	USE VpDb	   ! For iEosOpt=8, SpeadGamma
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	!PARAMETER(ndb=1555,listPool=1000)
-	Integer GetBIPs
-	Integer idComp(nComps),iErrCode,nComps  !localType is an index of just the types occuring in the current mixture.
+	Integer GetBIPs,nComps,NC,iComp,jComp,iType,jType,iCheck,iGotIt,i,j,iErr,idCompDb
+	Integer idCc,idCasTmp,iCoeff,idBase,increment,isZiter,iErrTpt,iErrFu
+	Integer numSitesTot,bondSitesTot,MainType,isHbType,iSubtype,inHbFile,nDsBase,nAsBase,idTypeDb,iBondExp,iHbType
+	Integer idComp(nComps),iErrCode,isNewType,ioErr,nDeck,nDeckParmsCrit  !localType is an index of just the types occuring in the current mixture.
+	Integer ierAbip,indexI,indexJ,iErrVp
 	!DoublePrecision bondRate(nmx,maxTypes) !local to this subroutine.
-	DoublePrecision gmol(nmx),chemPo(nmx),solParEntro(nmx),solParA1(nmx),bVolRef,ks00ij
-    DoublePrecision etaStd,eta,a0i,a1i,a2i,z0i,z1i,z2i,zFactorLo,zFactorHi,aRes,uRes
+	DoublePrecision gmol(nmx),chemPo(nmx),solParEntro(nmx),solParA1(nmx),bVolRef,ks00ij,ks10ij
+	DoublePrecision etaStd,eta,a0i,a1i,a2i,z0i,z1i,z2i,zFactorLo,zFactorHi,aRes,uRes
+	DoublePrecision TcEosDb,PcEosDb,ZcEosDb,acenEosDb,rMwDum,etaFactor,etaRef,rhog_cc,zRefCs
+	DoublePrecision bondVolDb,bondRateDb,dHDonorKcalDb,dHAcceptorKcalDb,screenFactor
+	DoublePrecision vTotCc,etaRefStd,Vij,chiS
 	character*88 bipFile,bipHbFile,ParmsHbFile,ParmsTptFile
 	character*366 dumString
 	character*77 errMsg(0:11)
-    character*77 errMsgPas
+	character*77 errMsgPas
 	logical LOUDER !,CheckDLL
 	data ks00ij,ks10ij/ -0.04d0,0 /	 ! This sets the default values.
 	LOUDER=LOUD
@@ -92,7 +95,7 @@ END MODULE SpeadParms
 	TcEos(1:nComps)=Tc(1:nComps) !initialize
 	PcEos(1:nComps)=Pc(1:nComps)
 	ZcEos(1:nComps)=Zc(1:nComps)
-	ParmsTptFile=TRIM(PGLinputDir)//'\ParmsTptEosCrit.txt' 
+	ParmsTptFile=TRIM(PGLinputDir)//'\ParmsTptEosCrit.txt'
 	open(501,file=ParmsTptFile)
 	do iComp=1,nComps
 		rewind(UNIT=501)
@@ -101,7 +104,7 @@ END MODULE SpeadParms
 			read(501,'(a133)',ioStat=ioErr)dumString
 			if(ioErr/=0)then
 				write(dumpUnit,*)'GetTpt: (ioErr) for inFile=(',ioErr,')',TRIM(dumString)
-				cycle 
+				cycle
 			endif
 			read(dumString,*,ioStat=ioErr)idCompDb,TcEosDb,PcEosDb,ZcEosDb,acenEosDb
 			if(ID(iComp)==idCompDb)then
@@ -132,7 +135,7 @@ END MODULE SpeadParms
 		iGotIt=0
 		rewind(UNIT=40,ERR=861)
 		read(40,*,ERR=861)nDeck,nTptCoeffs
-		jComp=0 
+		jComp=0
 		DO while(jComp.lt.nDeck.and.iGotIt.eq.0) !rewind and loop through hard drive till you find the comp of interest.
 			jComp=jComp+1
 			read(40,'(a363)',ioStat=ioErr,END=111)dumString
@@ -206,7 +209,7 @@ END MODULE SpeadParms
 		if(LOUDER)write(dumpUnit,*)
 	endif
 	CLOSE(40)
-        
+
 	errMsgPas=TRIM( errMsg(iErrCode) )
 	if(iErrCode.ne.0)return
 
@@ -218,7 +221,7 @@ END MODULE SpeadParms
 		CALL swap(nComps,nDegree)
 	endif
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
- 
+
  	!phys part done.  do chem part.
 	ParmsHbFile=TRIM(PGLinputDir)//'\ParmsHb4.txt' ! // is the concatenation operator
     inHbFile=40
@@ -231,17 +234,17 @@ END MODULE SpeadParms
 	!we do not store the entire database then operate on it because that would take a lot of space.
 	!instead, we rewind and re-read it from the hard drive multiple times.  this happens only at startup.
 	DO iComp=1,nComps	!Note: assume all types hbond. It just means summing over some zeroes.
-		!nHbTypes(iComp)=nTypes(iComp) 
-		bondSitesTot=0	!this total is for just this molecule. = sum( iType, nFg(iComp,iType)*(nAs+nDs) ) 
+		!nHbTypes(iComp)=nTypes(iComp)
+		bondSitesTot=0	!this total is for just this molecule. = sum( iType, nFg(iComp,iType)*(nAs+nDs) )
 						!so no increment for nAs=nDs=0.
 		numSitesTot=0	!this total is for just this molecule. = sum( iType, nFg(iComp,iType) )
 		do iType=1,nTypes(iComp)
 			numSitesTot=numSitesTot+nDegree(iComp,iType)
 			isHbType=0
-			eDonorKcal_mol(iComp,iType)=0        
+			eDonorKcal_mol(iComp,iType)=0
 			eAcceptorKcal_mol(iComp,iType)=0
-			!eHbKcal_mol(iComp,iType)=0  
-			bondVolNm3(iComp,iType)=0 !note: bondVol is same for same type on diff components, but keeping separate for 
+			!eHbKcal_mol(iComp,iType)=0
+			bondVolNm3(iComp,iType)=0 !note: bondVol is same for same type on diff components, but keeping separate for
 			!                  each component allows the potential of adding a comp specific accessibility factor at a later date.
 			nDonors(iComp,iType)=0
 			nAcceptors(iComp,iType)=0
@@ -261,9 +264,9 @@ END MODULE SpeadParms
 				idTypeDb=mainType*100+iSubType
 				IF(idTypeDb==idType(iComp,iType))THEN
 					iGotIt=1
-					eDonorKcal_mol(iComp,iType)=dHDonorKcalDb  
-					eAcceptorKcal_mol(iComp,iType)=dHAcceptorKcalDb 
-					!eHbKcal_mol(iComp,iType)=dHkcalDb 
+					eDonorKcal_mol(iComp,iType)=dHDonorKcalDb
+					eAcceptorKcal_mol(iComp,iType)=dHAcceptorKcalDb
+					!eHbKcal_mol(iComp,iType)=dHkcalDb
 					!nDegree(iComp,iType)=nFg(iComp,iType)
 					nDonors(iComp,iType)=ndsBase
 					nAcceptors(iComp,iType)=nasBase
@@ -299,23 +302,23 @@ END MODULE SpeadParms
 		gmol(iComp)=1
 		isHeNeH2(iComp)=.FALSE.
 		if(ID(iComp)==913.or.ID(iComp)==923.or.ID(iComp)==919.or.ID(iComp)==902.or.ID(iComp)==925)isHeNeH2(iComp)=.TRUE.
-		if(tKmin(iComp) < 50 .and. .not.isHeNeH2(iComp) )tKmin(iComp)=0.4*Tc(iComp) 
+		if(tKmin(iComp) < 50 .and. .not.isHeNeH2(iComp) )tKmin(iComp)=0.4*Tc(iComp)
 		vTotCc=bVolCc_mol(iComp)/0.5D0
 		if(LOUDER)write(dumpUnit,*)'Calling Fu: Tmin,vTot=',tKmin(iComp),vTotCc
-		isZiter=1 
+		isZiter=1
 		call FuTptVtot(isZiter,zFactorLo,aRes,uRes,chemPo,vTotCc,tKmin(iComp),gmol,nComps,iErrFu)
-		if(iErrFu > 0 .and. LOUDER)write(dumpUnit,*) 'GetTpt: error from FuTptVtot at eta=0.5' 
+		if(iErrFu > 0 .and. LOUDER)write(dumpUnit,*) 'GetTpt: error from FuTptVtot at eta=0.5'
 		vTotCc=bVolCc_mol(iComp)/0.7D0
 		if(LOUDER)write(dumpUnit,*)'Calling Fu: Tmin,vTot=',tKmin(iComp),vTotCc
 		call FuTptVtot(isZiter,zFactorHi,aRes,uRes,chemPo,vTotCc,tKmin(iComp),gmol,nComps,iErrFu)
 		if(iErrFu > 0 .and. LOUDER)write(dumpUnit,*) 'GetTpt: error from FuTptVtot at eta=0.7'
 		if(iErrFu > 0)etaPure=0.5d0
-		!Interpolate on V, assuming that V is more linear in ZsatLiq than rho is. 
+		!Interpolate on V, assuming that V is more linear in ZsatLiq than rho is.
 		!v=vLo+(Ztarget-ZLo)*dV/dZ = vLo-ZLo*(vHi-vLo)/(Zhi-ZLo)
 		!vTot0=bVolCc_mol(iComp)*(  1/0.5d0-zFactorLo*(1/0.7d0-1/0.5d0)/(zFactorHi-zFactorLo)  )
 		!etaPure=bVolCc_mol/vTot0
 		etaPure(iComp)=1/(  1/0.5d0-zFactorLo*(1/0.7d0-1/0.5d0)/(zFactorHi-zFactorLo)  )
-		if(LOUDER)write(dumpUnit,'(a,f10.5)')' etaPure(iComp)~',etaPure(iComp) 
+		if(LOUDER)write(dumpUnit,'(a,f10.5)')' etaPure(iComp)~',etaPure(iComp)
         if(LOUDER)write(dumpUnit,*) 'Check HB parms&etaPure.'
 	enddo !iComp. All compounds have their parameters defined.
 	CLOSE(inHbFile)
@@ -327,8 +330,8 @@ END MODULE SpeadParms
 	iErrCode=GetBIPs(bipFile,ID,nC)
 	!Special for speadmd repulsive term:
 	!ks0= -0.04*18*nComps/ SUM(bRef(1:nComps)) !ks0= -0.04*18*Nc/sum(bRef) is a crude rule so that kijS0->0 for polymer blends
-	ks0= ks00ij*18*nComps/ SUM(bVolCC_mol(1:nComps)) ! This rule fails Michelsen-Kistenmacher for a ternary mixture !!!!
-	ks1=0 ! see data statement
+	ks0= ks00ij*18*nComps/ SUM(bVolCC_mol(1:nComps))  ! This rule fails Michelsen-Kistenmacher for a ternary mixture !!!!
+	ks1=ks10ij/300 ! see data statement
 	!if(LOUD)write(dumpUnit,*)'Enter estimate for ks0'
 	!read(*,*)ks0
 	!if(LOUD)write(dumpUnit,*)'kSo=',ks0
@@ -354,7 +357,7 @@ END MODULE SpeadParms
 
 	!Note: no need to check for switching because kij and ktij are symmetric
 	if(iErrCode > 10)then
-		iErr=11 ! 
+		iErr=11 !
 	elseif(iErrCode.ne.0 .and. LOUDER)then
 		write(dumpUnit,*) 'GetTpt Error: GetBIPs returned error.'
 	endif
@@ -368,7 +371,7 @@ END MODULE SpeadParms
 	!load aBipDA matrix
     bipHbFile=TRIM(PGLinputDir)//'\BipDA.txt' ! // is the concatenation operator
 	!if(LOUDER)write(dumpUnit,*)'GetTpt: Only BipDA is needed.'
-	call GetAssocBips(bipHbFile,aBipDA,ierABip) !in WertheimVv.f90. idLocalType,nTypesTot USE Assoc 
+	call GetAssocBips(bipHbFile,aBipDA,ierABip) !in WertheimVv.f90. idLocalType,nTypesTot USE Assoc
     bNeedFullWertheim=.FALSE.
 	do i=1,nTypesTot
 		do j=1,nTypesTot
@@ -416,14 +419,14 @@ END MODULE SpeadParms
 	if(LOUDER)write(dumpUnit,*)'nDeck,iCompo',NDECK,jComp
 	if(LOUDER)write(dumpUnit,*)
 	errMsgPas=TRIM( errMsg(iErrCode) )
-	return                      
+	return
 862	continue
 	iErrCode=2
 	if(LOUD)write(dumpUnit,*)TRIM( errMsg(iErrCode) )
 	if(LOUD)write(dumpUnit,*)'nDeck,iComp,jLine',NDECK,iComp,jType
 	if(LOUD)write(dumpUnit,*)
 	errMsgPas=TRIM( errMsg(iErrCode) )
-	return                      
+	return
 863	continue  ! Error reading line of ParmsTpt. Try reading parts of dumString sequentially.
 	iErrCode=3
 	if(LOUDER)write(dumpUnit,*)TRIM( errMsg(3) ),jComp
@@ -450,7 +453,7 @@ END MODULE SpeadParms
 	if(LOUDER)write(dumpUnit,*)	'Check the comp#. Thats all folks!'
 	errMsgPas=TRIM( errMsg(iErrCode) )
 
-	return                      
+	return
 	END	! Subroutine GetTpt()
 
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
@@ -464,7 +467,10 @@ END MODULE SpeadParms
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	DoublePrecision mShape(nmx)
-	Integer nCarbons(nmx),nFg(nmx,maxTypes),nComps
+	Integer nCarbons(nmx),nFg(nmx,maxTypes),nComps,initialCall,iComp,iType
+	Integer i,j,isSW,isFileSwap,nDeck,idComp
+	DoublePrecision dm,dm1,dm2,dm4,z1,eps_kB,eta,eta2,eta3,eta4,ePart1,ePart2,denom
+	DoublePrecision A1,A2
 	data initialCall/1/
 	DO iComp=1,nComps
 		nCarbons(iComp)=0
@@ -473,11 +479,11 @@ END MODULE SpeadParms
 		ENDDO
 	ENDDO
 	z1=0.d0
-	DO iComp=1,nComps	
+	DO iComp=1,nComps
 		mShape(iComp)=1.d0-0.14d0*(nCarbons(iComp)-1)+0.28268d0*(nCarbons(iComp)-1)*(nCarbons(iComp)-1)/nCarbons(iComp)
 		dm1=(mShape(iComp)-1.d0)
 		dm=dm1/mShape(iComp)
-		dm2=dm*dm 
+		dm2=dm*dm
 		dm4=dm2*dm2
 
 		zRefCoeff(iComp,1)=mShape(iComp)*(4.d0-2.d0*dm*(1.d0+z1*dm))-3.d0
@@ -489,10 +495,10 @@ END MODULE SpeadParms
 		a1Coeff(iComp,3)=(-29.d0-(mShape(iComp)-1.d0)*304.d0+dm2*mShape(iComp)*194.d0)*100.d0
 		a1Coeff(iComp,4)=0.d0
 
-		a2Coeff(iComp,1)=(-27.d0-(mShape(iComp)-1.d0)*119.d0-(mShape(iComp)-1.d0)*dm4*81.d0)*10000.d0  
-		a2Coeff(iComp,2)=(195.d0+(mShape(iComp)-1.d0)*275.d0+(mShape(iComp)-1.d0)*dm4*593.d0)*10000.d0  
-		a2Coeff(iComp,3)=(-407.d0-(mShape(iComp)-1.d0)*150.d0-(mShape(iComp)-1.d0)*dm4*1358.d0)*10000.d0 
-		a2Coeff(iComp,4)=(239.d0-(mShape(iComp)-1.d0)*8.d0+(mShape(iComp)-1.d0)*dm4*850.d0)*10000.d0	
+		a2Coeff(iComp,1)=(-27.d0-(mShape(iComp)-1.d0)*119.d0-(mShape(iComp)-1.d0)*dm4*81.d0)*10000.d0
+		a2Coeff(iComp,2)=(195.d0+(mShape(iComp)-1.d0)*275.d0+(mShape(iComp)-1.d0)*dm4*593.d0)*10000.d0
+		a2Coeff(iComp,3)=(-407.d0-(mShape(iComp)-1.d0)*150.d0-(mShape(iComp)-1.d0)*dm4*1358.d0)*10000.d0
+		a2Coeff(iComp,4)=(239.d0-(mShape(iComp)-1.d0)*8.d0+(mShape(iComp)-1.d0)*dm4*850.d0)*10000.d0
 	ENDDO
 
 	!added by JRE20161010 for Sai Venkata Ramana to help with PrismTpt
@@ -535,15 +541,15 @@ END MODULE SpeadParms
 			eta3=eta*eta2
 			eta4=eta*eta3
 			ePart1=exp(-2*eta3)
-			ePart2=1.d0/(0.2d0+eta) 
+			ePart2=1.d0/(0.2d0+eta)
 			denom=(1.d0+50.d0*eta3)
-			A1=a1Coeff(iComp,1)*eta+a1Coeff(iComp,2)*eta*ePart1+a1Coeff(iComp,3)*eta3*ePart2		
+			A1=a1Coeff(iComp,1)*eta+a1Coeff(iComp,2)*eta*ePart1+a1Coeff(iComp,3)*eta3*ePart2
 			A2=(a2Coeff(iComp,1)*eta+a2Coeff(iComp,2)*eta2+a2Coeff(iComp,3)*eta3+a2Coeff(iComp,4)*eta4)/denom
 			if(LOUD)write(dumpUnit,'(f7.4,2F10.0)')eta,A1,A2
 		enddo
 	endif
 	RETURN
-	END	
+	END
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 subroutine QueryParPureSpead(iComp,iParm,value,iErr)
 	USE SpeadParms      !Just for Spead
@@ -555,7 +561,7 @@ subroutine QueryParPureSpead(iComp,iParm,value,iErr)
 	!-----------------------------------------------------------------------------
 	! eHbKcal_mol(nmx,maxTypes),eDonorKcal_mol(nmx,maxTypes),eAcceptorKcal_mol(nmx,maxTypes)
 	! bondVolNm3(nmx,maxTypes),nDegree(nmx,maxTypes)
-	! idType(nmx,maxTypes),nTypes(nmx),nTypesTot 
+	! idType(nmx,maxTypes),nTypes(nmx),nTypesTot
 	! nTypesTot is really the sum of nTypes(i) because the same type on a different molecule is treated distinctly.
 	! nDonors(nmx,maxTypes),nAcceptors(nmx,maxTypes)
 	! zRefCoeff(nmx,5),a1Coeff(nmx,5),a2Coeff(nmx,5),vMolecNm3(nmx),tKmin(nmx),rMw(nmx)
@@ -592,7 +598,7 @@ subroutine SetParPureSpead(iComp,iParm,value,iErr)
 	!-----------------------------------------------------------------------------
 	! eHbKcal_mol(nmx,maxTypes),eDonorKcal_mol(nmx,maxTypes),eAcceptorKcal_mol(nmx,maxTypes)
 	! bondVolNm3(nmx,maxTypes),nDegree(nmx,maxTypes)
-	! idType(nmx,maxTypes),nTypes(nmx),nTypesTot 
+	! idType(nmx,maxTypes),nTypes(nmx),nTypesTot
 	! nTypesTot is really the sum of nTypes(i) because the same type on a different molecule is treated distinctly.
 	! nDonors(nmx,maxTypes),nAcceptors(nmx,maxTypes)
 	! zRefCoeff(nmx,5),a1Coeff(nmx,5),a2Coeff(nmx,5),vMolecNm3(nmx),tKmin(nmx),rMw(nmx)
@@ -608,7 +614,7 @@ subroutine SetParPureSpead(iComp,iParm,value,iErr)
 	return
 end	!Subroutine QueryParPureSpead
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	
+
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 !C																												  C
 !C Modified by AFG 2011 : isZiter is redefined																							  C
@@ -622,25 +628,29 @@ end	!Subroutine QueryParPureSpead
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	LOGICAL LOUDER
 	character*111 errMsg(22)
+	Integer iErr,iComp,nComps,initCall,ier,istTooLow,i,iVolatile,isZiter,iErrZ,liq
+	Integer itMax,nIter,iterGold
 	DoublePrecision xFrac(nmx),gmol(nmx),chemPo(nmx)
-	DoublePrecision zRefMix(5),bRef(nmx),bVolRef,aRes,uRes !,aMixQuadPart(nmx),a1Mix(5),a2Mix(5)
-    DoublePrecision zFactor,rhoMol_cc
-    DoublePrecision tKelvin,pMPa
+	DoublePrecision zRefMix(5),bRef(nmx),bVolRef,aRes,aRes_RT,uRes !,aMixQuadPart(nmx),a1Mix(5),a2Mix(5)
+  DoublePrecision zFactor,rhoMol_cc,TcVolatile,bVolMix,bRefMix,vMix,etaRef
+  DoublePrecision tKelvin,pMPa,totMoles,Hres_RT,Ures_RT,Sres_R,Pb_RT,P_RT,eta,etaOld,etaHi
+	DoublePrecision vTotCc,errOld,change,Pmax,Pmin,error,etaAtPmax,etaAtPmin
+	DoublePrecision zL,zV,etaL,etaV,dU_RT,dH_RT,dA_RT,chemPoPure
 	data initCall/1/
 	!       C$FUGI.f90
 	!  LATEST REVISION : 2/02 jre
-	!  ROUTINES CALLED:(DNEQNF(HYBRSUBS), MINPACK)               
+	!  ROUTINES CALLED:(DNEQNF(HYBRSUBS), MINPACK)
 	!  NAS IS THE NUMBER OF ACCEPTOR SITES
 	!  NDS IS THE NUMBER OF DONOR SITES
 	!  ND IS THE DEGREE OF POLYMERIZATION OF EACH SPECIES
-	!  KIJ IS THE BINARY INTERACTION COEFFICIENT 
-	!  Z IS PV/NoKT HERE  
+	!  KIJ IS THE BINARY INTERACTION COEFFICIENT
+	!  Z IS PV/NoKT HERE
 	!
 	!Example 1. nHexane(11) at 300K and BP
 	!    z1	z2	z3	a11	a12	a13	a14	a21	a22	a23	a24	vEffNm3	tabDelimited(paste to xls)
 	! 1.814934	4.290586	-5.552626	-4016.6704	-6\
 	! 78.570772	-16772.1984	29014.80941	-805614.5418	3021284.632	-7246589.144
-	!	5343634.813	0.098133	202.92	86.1774	2	2	101	4	201	nHexane	
+	!	5343634.813	0.098133	202.92	86.1774	2	2	101	4	201	nHexane
 	! eta=0.55: a1= -4183.4, a2= -5257.9; z1= -3638.0; z2= 14673.0; aAtt= -14.00; zAtt= -11.96; uAtt= -14.06;
 	! zRep=25.033; zFactor= 14.07; aDep= -5.029; uDep= -14.06 (zAssoc=uAssoc=aAssoc=0)
 	! PMPa(init)=0.023956,converge to; eta=0.45397; zFactor= 0.00125; lnPhi=-0.217860
@@ -650,23 +660,23 @@ end	!Subroutine QueryParPureSpead
 	! 1.277100	2.791500	-3.989700	-5867.236	-14078.092	11230.159	2185.834	&
 	! -1807958.7	9935591.3	-24396602.4	7055745.1	0.052351	361	59.0680	&
 	! 4	1	115	1	905	1	1605	1	1903	AcetAmide
-	! HbMn Sb	nDs	nAs	bondVNm3	bVolSlo	eHbKcal_mol 	
+	! HbMn Sb	nDs	nAs	bondVNm3	bVolSlo	eHbKcal_mol
 	! 19 3	1	1	0.000800	0	4.5	NH2- in primary amide
 	! eta=0.55: a1= -5417.2, a2= -29991.6; z1= -5338.9; z2= 19487.8; aAtt= -18.39; zAtt= -17.58; uAtt= -18.72;
 	!  bigYhb=1898; ralph=11.27=sumInit; converge-> fAssoc=0.9566; XA=0.0849
 	! zRep=19.6644; zFactor= -0.8387; aDep= -15.107; uDep= -25.635; (zAssoc= -3.9233; uAssoc= -6.9117; aAssoc= -4.017)
-	! PMPa(init)=5.25E-5,converge to; eta=0.55622; zFactor= 1.205E-6; lnPhi=-2.494 
+	! PMPa(init)=5.25E-5,converge to; eta=0.55622; zFactor= 1.205E-6; lnPhi=-2.494
 	! Converge to PMPa(finl)= 4.377E-6 ;etaL=0.55622; zLiquid= 0.000000; etaVap=0.000000; zVap=0.999996
 	!Example 3. Ethanol+water@353K, 0.5x, Pguess=0.08392
-	! eta=.55	rhoMol_cc=.0302, zAssoc=-5.67, aAssoc=-5.33							
+	! eta=.55	rhoMol_cc=.0302, zAssoc=-5.67, aAssoc=-5.33
 	! Kij=0	bigYhb	eHb	ralph	   XA		zRep=	16.77	A1	-2236
 	! EtOH	1912	5.3	13.96	5.86E-02	zAtt=	-6.128	A2	-2082
 	! H2O	94.797	3.2	4.986	1.48E-01	zFactor= 5.974	aDep	-5.38
-	! Cnvg eta=0.4588, zAssoc= -4.088, aAssoc=-4.46, zLiq=0.00113								
-	!   zRep	zAtt			   XA	     fugAssoc			
-	! 8.8001	-5.714			8.20E-02	-9.259210773			
-	! 			             	2.00E-01	-7.830941658			
-	iErr=0						 
+	! Cnvg eta=0.4588, zAssoc= -4.088, aAssoc=-4.46, zLiq=0.00113
+	!   zRep	zAtt			   XA	     fugAssoc
+	! 8.8001	-5.714			8.20E-02	-9.259210773
+	! 			             	2.00E-01	-7.830941658
+	iErr=0
 	errMsg(5)=' FuTpt Warning: T < Tmin for at least one component.'
 	errMsg(11)=' FuTpt Error: Nonsense on input.'
 	errMsg(12)=' FuTpt Error: eta converged to -ve value.'
@@ -679,7 +689,7 @@ end	!Subroutine QueryParPureSpead
 	!LOUDER=.TRUE.
 
 	ier=0 !vector init
-	zRefMix=0      
+	zRefMix=0
 	nTptCoeffs=4+1;
 	totMoles=1 !we may assume that totMoles=1, since sum(xFrac)=1
     isTtooLow=0
@@ -707,7 +717,7 @@ end	!Subroutine QueryParPureSpead
         if(Tc(i) < TcVolatile)then
             iVolatile=i
             TcVolatile=Tc(i)
-        endif 
+        endif
     enddo
     if(tKelvin < tKmin(iVolatile))then	   ! Don't round Tmin down here or NUMDERVS may fail later.
         isTtooLow=1
@@ -725,8 +735,8 @@ end	!Subroutine QueryParPureSpead
     Ares_RT=86.8686D0 !initialize to error indicator in case of bad return
     Sres_R =86.8686D0 !initialize to error indicator in case of bad return
     zFactor=86.8686D0 !initialize to error indicator in case of bad return
-    
-	
+
+
 	!  INITIATE SECANT ITERATION ON eta
 
 	IF (Rgas < zeroTol .or. tKelvin < zeroTol)then
@@ -740,7 +750,7 @@ end	!Subroutine QueryParPureSpead
 	pb_rt=P_RT*bVolMix
 
 	!  GUESS FOR eta
-	eta=pb_rt/1.5d0 ! keep initial guess on the low side to avoid metastable region. 
+	eta=pb_rt/1.5d0 ! keep initial guess on the low side to avoid metastable region.
 	etaHi=1.2D0*bVolMix/Vmix+0.24d0*( exp(-PMPa/100) ) !increase the initial guess for high pressure. etaMax < 1 for some compounds
 	if(etaHi < 0.6d0)etaHi=0.6d0
 	if(etaHi > etaMax)etaHi=etaMax/1.01d0
@@ -865,10 +875,10 @@ end	!Subroutine QueryParPureSpead
 	etaPass=eta  ! etaPass in GlobConst
 	IF (LIQ==1 .or. LIQ==3) THEN
 	  ETAL=ETA
-	  ZL=zFactor  
+	  ZL=zFactor
 	ELSE
 	  ETAV=ETA
-	  ZV=zFactor  
+	  ZV=zFactor
 	ENDIF
 	dU_RT=uRes
 	dH_RT=uRes+zFactor-1
@@ -920,8 +930,9 @@ SUBROUTINE FuSpeadGamma(tKelvin,pMPa,xFrac,nComps,LIQ,chemPo,zFactor,iErr)
 	USE VpDb
 	USE Assoc
 	IMPLICIT DoublePrecision(A-H,O-Z)
-    DoublePrecision zFactor,tKelvin,pMPa
-	DoublePrecision xFrac(nmx),chemPo(nmx),fugcPure(nmx),fugcL(nmx),rLnGam(nmx),x(nmx),fugc(nmx),rhoMol_cc,zL,aRes,uRes 
+	Integer iErr,iPure,nComps,iComp,kComp,liq
+  DoublePrecision zFactor,tKelvin,pMPa,sum,Gis,GE,Gmix,etaV,etaL,pSatExp,pSat,gamma
+	DoublePrecision xFrac(nmx),chemPo(nmx),fugcPure(nmx),fugcL(nmx),rLnGam(nmx),x(nmx),fugc(nmx),rhoMol_cc,zL,aRes,uRes
 	iErr=0
 	!iEosOpt=5
    	do iPure=1,nComps
@@ -931,14 +942,14 @@ SUBROUTINE FuSpeadGamma(tKelvin,pMPa,xFrac,nComps,LIQ,chemPo,zFactor,iErr)
 			sum=sum+x(iComp)
 		enddo
 		x(iPure)=1-sum
- 		call FuTpt( tKelvin,pMPa,xFrac,nComps,1,fugcL,rhoMol_cc,zL,aRes,uRes,iErr )	  
+ 		call FuTpt( tKelvin,pMPa,xFrac,nComps,1,fugcL,rhoMol_cc,zL,aRes,uRes,iErr )
 		!call FuTpt(tKelvin,pMPa,x,nc,1,fugcL,zL,ier)
 		fugcPure(iPure)=fugcL(iPure)
 		!hPure(iPure)=DHONKT
 	enddo
 	!call FuTpt(tKelvin,pMPa,xFrac,nComps,1,fugcL,zL,ier)
- 	call FuTpt( tKelvin,pMPa,xFrac,nComps,1,fugcL,rhoMol_cc,zL,aRes,uRes,iErr )	  
-	!CALL GetVp(nComps,ID,iErrVp)	
+ 	call FuTpt( tKelvin,pMPa,xFrac,nComps,1,fugcL,rhoMol_cc,zL,aRes,uRes,iErr )
+	!CALL GetVp(nComps,ID,iErrVp)
 
 
 	gIs=0
@@ -948,7 +959,7 @@ SUBROUTINE FuSpeadGamma(tKelvin,pMPa,xFrac,nComps,LIQ,chemPo,zFactor,iErr)
 	do iComp=1,nComps
 		gIs=gIs+x(iComp)*LOG(x(iComp))
 		!hIs=hIs+x(iComp)*hPure(iComp)
-		rLnGam(iComp)=fugcL(iComp)-fugcPure(iComp) 
+		rLnGam(iComp)=fugcL(iComp)-fugcPure(iComp)
 		gE=gE+xFrac(iComp)*rLnGam(iComp)
 		gMix=gIs+gE
 	enddo
@@ -965,7 +976,7 @@ SUBROUTINE FuSpeadGamma(tKelvin,pMPa,xFrac,nComps,LIQ,chemPo,zFactor,iErr)
 			     vpCoeffs(kComp,3)*DLOG(tKelvin)+vpCoeffs(kComp,4)*tKelvin**vpCoeffs(kComp,5))/1000000 !todo: fill in the vp eqn...
 			if(pSat.lt.1e-33)pSat=1E-33 !logArg in fugc() cannot be zero
 			gamma=exp(rLnGam(kComp))
-			chemPo(kComp)=LOG(pSatExp/pMPa) + rLnGam(kComp)	!log of product is sum of logs 
+			chemPo(kComp)=LOG(pSatExp/pMPa) + rLnGam(kComp)	!log of product is sum of logs
 		enddo
 	endif
 	return
@@ -977,7 +988,19 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
 	USE BIPs
 	Implicit DoublePrecision(A-H,K,O-Z)
-    DoublePrecision eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i
+	Integer	iErr,iComp,isZiter
+  DoublePrecision eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,C1,C2,C3,void,void2,void3
+	DoublePrecision dA0iDeta,etaDA0iDeta,eta2,eta3,eta4,eta5,const,ePart1,ePart2
+	DoublePrecision dEpart1,dEpart2,ePart2sq,ePart2qu,denom
+	DoublePrecision a1iCrude,da1i_dEtaCrude,a2iCrude,dA2i_DetaCrude,bipKij,dBipKij_dEta
+	DoublePrecision dA1i_dEta,dA2i_dEta,dZ0i_dEta,d2Z0i_dEta2,d3Z0i_dEta3
+	DoublePrecision d2ePart1,d3ePart1,d4ePart1,d2ePart2,d3ePart2,d4ePart2
+	DoublePrecision d2a1i_dEta2Crude,d3a1i_dEta3Crude,d4a1i_dEta4Crude
+	DoublePrecision d2A1i_dEta2,d3A1i_dEta3,d4A1i_dEta4 !,G0
+	DoublePrecision dz1i_deta,d2z1i_deta2,d3z1i_deta3
+	DoublePrecision d2a2i_dEta2Crude,d3a2i_dEta3Crude,d4a2i_dEta4Crude
+	DoublePrecision d2A2i_dEta2,d3A2i_dEta3,d4A2i_dEta4 !,G0
+	DoublePrecision dz2i_deta,d2z2i_deta2,d3z2i_deta3
 	Character*77 errMsg(22)
 	iErr=0
 	errMsg(11)='TptTerms Error: etaRef out of range.'
@@ -1010,25 +1033,25 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 		if(LOUD)write(dumpUnit,*)TRIM( errMsg(iErr) )
 	endif
 	a0i=0.5d0*(c1+c2+c3)/void2-(c2+2*c3)/void-c3*LOG(void)-0.5d0*(c1-c2-3*c3)
-	!when void=1, a0i=0.5d0*(c1+c2+c3)-(c2+2*c3)-0.5d0*(c1-c2-3*c3) = 0.5*(c1-c1)+c2*(0.5-1+0.5)+c3*(0.5-2+0.5*3)=0 OK! 
+	!when void=1, a0i=0.5d0*(c1+c2+c3)-(c2+2*c3)-0.5d0*(c1-c2-3*c3) = 0.5*(c1-c1)+c2*(0.5-1+0.5)+c3*(0.5-2+0.5*3)=0 OK!
     !e.g., CS: C3=0,C1=4,C2= -2.  a0i=(4*eta-3eta^2)/(1-eta)^2.
-	dA0iDeta=(c1+etaRef*(c2+etaRef*c3))/void3  ! =zRef/eta	 
-	etaDA0iDeta=etaRef*dA0iDeta  ! =zRef... See 28 lines below	 
+	dA0iDeta=(c1+etaRef*(c2+etaRef*c3))/void3  ! =zRef/eta
+	etaDA0iDeta=etaRef*dA0iDeta  ! =zRef... See 28 lines below
 
 	eta2=eta*eta
 	eta3=eta2*eta
 	eta4=eta2*eta2
-	eta5=eta4*eta	
+	eta5=eta4*eta
 	const=2.d0
 	ePart1=exp(-const*eta3)
 	dePart1=-const*3.d0*eta2*ePart1
-	ePart2=1.d0/(0.2d0+eta) 
+	ePart2=1.d0/(0.2d0+eta)
 	ePart2Sq=ePart2*ePart2
 	ePart2Qu=ePart2Sq*ePart2Sq
 	dePart2= -ePart2Sq
 	denom=(1.d0+50.d0*eta3)
-	a1iCrude=a1Coeff(iComp,1)*eta+a1Coeff(iComp,2)*eta*ePart1+a1Coeff(iComp,3)*eta3*ePart2+a1Coeff(iComp,4)		
-	da1i_detaCrude=a1Coeff(iComp,1)+a1Coeff(iComp,2)*(ePart1+eta*dePart1)+a1Coeff(iComp,3)*(3.d0*eta2*ePart2+eta3*dePart2)	  
+	a1iCrude=a1Coeff(iComp,1)*eta+a1Coeff(iComp,2)*eta*ePart1+a1Coeff(iComp,3)*eta3*ePart2+a1Coeff(iComp,4)
+	da1i_dEtaCrude=a1Coeff(iComp,1)+a1Coeff(iComp,2)*(ePart1+eta*dePart1)+a1Coeff(iComp,3)*(3.d0*eta2*ePart2+eta3*dePart2)
 				  != a11                  +a12*ePart1*(1-6*eta^3) +   a13*eta^2*(0.6+2*eta)/(0.2+eta)^2
 	a2iCrude=(a2Coeff(iComp,1)*eta+a2Coeff(iComp,2)*eta2+a2Coeff(iComp,3)*eta3+a2Coeff(iComp,4)*eta4)/denom
 	da2i_detaCrude=(a2Coeff(iComp,1)+2.d0*a2Coeff(iComp,2)*eta+3.d0*a2Coeff(iComp,3)*eta2+4.d0*a2Coeff(iComp,4)*eta3 &
@@ -1037,7 +1060,7 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 	!Implementation of Kii to customize the EOS from the transferable result. The only component in TptTerms is iComp.
 	bipKij=KIJ(iComp,iComp)+KTIJ(iComp,iComp)*eta
 	dbipKij_deta=KTIJ(iComp,iComp)
-	a1i=a1iCrude*(1.d0-bipKij)	
+	a1i=a1iCrude*(1.d0-bipKij)
 	a2i=a2iCrude*(1.d0-bipKij)
 	da1i_deta=da1i_detaCrude*(1.d0-bipKij)-a1iCrude*dbipKij_deta
 	da2i_deta=da2i_detaCrude*(1.d0-bipKij)-a2iCrude*dbipKij_deta
@@ -1068,7 +1091,7 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 		d2ePart2=2.d0*ePart2Sq*ePart2
 		d3ePart2=-6.d0*ePart2Qu
 		d4ePart2=24.d0*ePart2Qu*ePart2
-		
+
 		d2a1i_deta2Crude=a1Coeff(iComp,2)*(2.d0*dePart1+eta*d2ePart1)+a1Coeff(iComp,3) &
 		                                                                      *(6.d0*eta*ePart2+6.d0*eta2*dePart2+eta3*d2ePart2)
 		d3a1i_deta3Crude=a1Coeff(iComp,2)*(3.d0*d2ePart1+eta*d3ePart1)+a1Coeff(iComp,3)&
@@ -1082,7 +1105,7 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 		dz1i_deta=da1i_deta+d2a1i_deta2*eta
 		d2z1i_deta2=d2a1i_deta2+d2a1i_deta2+d3a1i_deta3*eta
 		d3z1i_deta3=d3a1i_deta3+d3a1i_deta3+d3a1i_deta3+d4a1i_deta4*eta
-		
+
 		d2a2i_deta2Crude=(2.d0*a2Coeff(iComp,2)+6.d0*a2Coeff(iComp,3)*eta&
 		                                        +12.d0*a2Coeff(iComp,4)*eta2-300.d0*eta*a2iCrude-300.d0*eta2*da2i_detaCrude)/denom
 		d3a2i_deta3Crude=(6.d0*a2Coeff(iComp,3)+24.d0*a2Coeff(iComp,4)*eta&
@@ -1092,7 +1115,7 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 		d2a2i_deta2=d2a2i_deta2Crude*(1.d0-bipKij)+da2i_detaCrude*dbipKij_deta
 		d3a2i_deta3=d3a2i_deta3Crude*(1.d0-bipKij)+d2a2i_deta2Crude*dbipKij_deta
 		d4a2i_deta4=d4a2i_deta4Crude*(1.d0-bipKij)+d3a2i_deta3Crude*dbipKij_deta
-		
+
 		dz2i_deta=da2i_deta+d2a2i_deta2*eta
 		d2z2i_deta2=d2a2i_deta2+d2a2i_deta2+d3a2i_deta3*eta
 		d3z2i_deta3=d3a2i_deta3+d3a2i_deta3+d3a2i_deta3+d4a2i_deta4*eta
@@ -1101,14 +1124,20 @@ Subroutine TptTerms(isZiter,iComp,eta,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,iErr)
 
 	return
 end	Subroutine TptTerms
-	
+
  !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
  ! Compute the derivatives of the third order GaussEx taking Gex parms, eta and T, as input.
  ! phi=sum(iComp)sum(iType) [bVol0(iComp,iType)*sum(jComp,jType)epsij*ratioA3ij]	where ratioA3=A3/A2.
  ! Since 3*A3/A2 = (g0)*exp(-g1*[(eta-eta0)^2-eta0^2]), then phi is already a Gaussian. For Ahmad, gFun=exp(phi/tKelvin)
 Subroutine GaussFun3(tKelvin,eta,Gf,dGf_dEta,d2Gf_dEta2,cpGf,uDepGf,iErr)
 	USE SpeadParms, only:GexG0,GexG1,GexEta0
-	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
+	IMPLICIT DoublePrecision(A-H,K,O-Z)
+	Integer iErr
+	DoublePrecision G0,G1,eta0,phi,eta,dPhi_dEta,d2Phi_dEta2
+	DoublePrecision Gfun,Gfun2,Gfun3,Gfun4,Gfun8,dGfun2_dEta,d2Gfun2_dEta2
+	DoublePrecision Tkelvin,dGfun_dEta,d2Gfun_dEta2,dGfun4_dEta,d2Gfun4_dEta2
+	DoublePrecision expG,dExpG_dEta,d2ExpG_dEta2,cpPhi,cpGfun,cpGfun2,cpDGfun4,cpExpG
+	DoublePrecision GF,dGF_dEta,d2GF_dEta2,uDepGF,term1,cpGF
 	G0=GexG0(1)
 	G1=GexG1(1)
 	eta0=GexEta0(1)
@@ -1154,8 +1183,8 @@ Subroutine GaussFun3(tKelvin,eta,Gf,dGf_dEta,d2Gf_dEta2,cpGf,uDepGf,iErr)
 		!uDepGf	= beta*dGf_dBeta=4/gfun3*(beta*dgFun_dBeta)*(expg-1-gFun-gFun2/2)+2/gFun2*(beta*dgFun_dBeta)*(expg-1-gfun)
 		!beta*dgFun_dBeta = gFun => uDepGf=4/gfun2*(expg-1-gFun-gFun2/2)+2/gFun*(expg-1-gFun)
 		uDepGf=2/gfun*( 2*(expg-1-gFun-gFun2/2)/gFun+(expg-1-gFun) )
-		!=> expg -2*expg/gFun +2/gFun +1 = -2*(expg-1-G-G^2/2)/G + (expg-1-G) 
-		!=> expg -2*expg/gFun +2/gFun +1 = -2*expg/G+2/G+2+G + expg-1-G 
+		!=> expg -2*expg/gFun +2/gFun +1 = -2*(expg-1-G-G^2/2)/G + (expg-1-G)
+		!=> expg -2*expg/gFun +2/gFun +1 = -2*expg/G+2/G+2+G + expg-1-G
 		!=> expg  +2/gFun +1 =  2/G+2+G + expg-1-G 	= OK!
 		!uDepGf=2/gfun*( -2*(expg-1-G-G^2/2)/G + (expg-1-G) )
 		!uDepGf=2/gfun*( -2*(G^3/6)/G + (G^2/2) )
@@ -1166,18 +1195,24 @@ Subroutine GaussFun3(tKelvin,eta,Gf,dGf_dEta,d2Gf_dEta2,cpGf,uDepGf,iErr)
 end Subroutine GaussFun3
 
 	!CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix,aRepQuadPart,aAttQuadPart,iErr) 
+subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix,aRepQuadPart,aAttQuadPart,iErr)
 	!need bVolMix to get rho from eta because alpha(i) ~ rho*bondVol(i) ~ eta*bondVol(i)/bVolMix
-	!need vMolecNm3 in Wertheim	just because Marty wrote the code badly.  
+	!need vMolecNm3 in Wertheim	just because Marty wrote the code badly.
 	USE GlobConst
-	USE SpeadParms, only:zRefCoeff,A1Coeff,A2Coeff !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
+	USE SpeadParms, only:A1Coeff,A2Coeff !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
     USE BIPs
 	IMPLICIT DoublePrecision(A-H,K,O-Z)
 	character*77 errMsg(22)
+	Integer initCall,iErr,i,nComps,iVolatile,nTptCoeffs,iComp,jComp,isZiter,iErrTpt
 	DoublePrecision xFrac(nmx),aRepQuadPart(nmx),aAttQuadPart(nmx),gmol(nmx)
 	!DoublePrecision, SAVE:: solParEntro(nmx),solParEnerg(nmx),etaStd,etaRefStd, !SAVE keeps these in memory even after initCall
 	DoublePrecision bRef(nmx),bVolRef,tKelvin,eta,bVolMix !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
-    DoublePrecision etaRef,a0j,a1j,a2j,z0j,z1j,z2j,a0i,a1i,a2i,z0i,z1i,z2i
+  DoublePrecision etaRef,a0j,a1j,a2j,z0j,z1j,z2j,a0i,a1i,a2i,z0i,z1i,z2i
+	DoublePrecision bRefMix,totMoles,TcVolatile
+	DoublePrecision rhoMol_cc,A0mix,z0mix,A1mix,A2mix,z1mix,z2mix
+	DoublePrecision A0KijMix,A1KijMix,A2KijMix
+	DoublePrecision bipKii,bipKij,bVoli,chiConst,bVolj,kSij,A0ij,Z0ij
+	DoublePrecision a1ijSq,a1ij,Z1ij,A2ijSq,A2ij,Z2iPart,Z2jPart,Z2ij
 	data initCall/1/		! best I could do based on avg of the entire system AV 11/29/08
 							! Note that polymer solutions are very sensitive to the BIPs and should be optimized via KD option
 	iErr=0
@@ -1202,7 +1237,7 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
         if(Tc(i) < TcVolatile)then
             iVolatile=i
             TcVolatile=Tc(i)
-        endif 
+        endif
    enddo
    if(tKelvin < tKmin(iVolatile)*0.998D0)then	   !round TKmin down a little for possible lost precision
         iErr=5
@@ -1210,7 +1245,7 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 		 write(dumpUnit,'(a,i3,2f7.1,a)')' FuVtot: iVolatile,T(K),TKmin= ',iVolatile,tKelvin,tKmin(iVolatile),TRIM( errMsg(iErr) )
     endif
 	if(bVolMix==0 .and. LOUD)write(dumpUnit,*) 'MixRule error: bVolMix=0'
-    etaRef=eta*bRefMix/bVolMix	! etaRef has been corrected for temperature-dependent softness, important for H2,He,... 
+    etaRef=eta*bRefMix/bVolMix	! etaRef has been corrected for temperature-dependent softness, important for H2,He,...
     rhoMol_cc=eta/bVolMix
 	!if(LOUD)write(dumpUnit,*)'init,ks0=',init,ks0
 
@@ -1273,9 +1308,9 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 			aAttQuadPart(1)=(a1i+a2i/tKelvin)/tKelvin
 			goto 100 !skip the mixture calculation and go to derivative calcs.
 		!Analytical second and third virial coefficients
-			!B2=((zRefCoeff(1,1)+3))+(a1Coeff(1,1)+a1Coeff(1,2))/tKelvin+(a2Coeff(1,1))/(tKelvin*tKelvin) 
+			!B2=((zRefCoeff(1,1)+3))+(a1Coeff(1,1)+a1Coeff(1,2))/tKelvin+(a2Coeff(1,1))/(tKelvin*tKelvin)
 			!B3=(3.d0*(zRefCoeff(1,1)+3)+(zRefCoeff(1,2)-3)+(2.d0*a2Coeff(1,2))/(tKelvin*tKelvin)) 	!+(2.d0*a1Coeff(1,2))/tKelvin
-			!if(LOUD)write(dumpUnit,*)B2,' ',B3 
+			!if(LOUD)write(dumpUnit,*)B2,' ',B3
 		endif
 		if(iErr > 10)then	   ! allow to continue for iErr=6(T< Tmin)
 			if(LOUD)write(dumpUnit,*)
@@ -1288,21 +1323,21 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 			call TptTerms(isZiter,jComp,eta,etaRef,a0j,a1j,a2j,z0j,z1j,z2j,iErrTpt)
 			!ks0= -0.04*18*nComps/ SUM(bRef) !ks0= -0.04*18*Nc/sum(bRef) is a crude rule such that kijS0->0 for polymer blends
 			!ksij=( ks0ij(iComp,jComp)+etaRef*ks1ij(iComp,jComp) )*chiS			! so ksij=0 if iComp=jComp
-			! ksij =  -0.04*18*nComps/ SUM(bRef) *chiS=  -0.04*18*nComps/ SUM(bRef) *vij(deliS-deljS)^2/298R   
+			! ksij =  -0.04*18*nComps/ SUM(bRef) *chiS=  -0.04*18*nComps/ SUM(bRef) *vij(deliS-deljS)^2/298R
 			!solParEntro(iComp)=SQRT( a0i*RgasCald0*298.d0*etaStd/bRef(iComp) )
-			!ksij = -0.04*0.4*(bi+bj)*(a0i/bi-a0j/bj)^2*18*nComps/SUM(bRef) 
+			!ksij = -0.04*0.4*(bi+bj)*(a0i/bi-a0j/bj)^2*18*nComps/SUM(bRef)
 			!NOTE: generalized value for ksij is -0.04, but only when i.ne.j!!!!!!!!!!!!!!!!!!!!!!
 			!_ASSERT( (a0i*a0j) > 0 )
 			ksij=( ks0ij(iComp,jComp) )			! so ksij=0 if iComp=jComp
 			!ksij=0 ! this is what Neil assumes.
 			if(iComp==jComp .and. ksij /= 0 )write(dumpUnit,*)'Mixrule: ksii =/= 0????'
-			if((ABS(a0i)<1e-22 .or. ABS(a0j)<1e-22) .and. LOUD)write(dumpUnit,*) 'MixRule:a0i or a0j ~ 0. Watch for divide error.' 
+			if((ABS(a0i)<1e-22 .or. ABS(a0j)<1e-22) .and. LOUD)write(dumpUnit,*) 'MixRule:a0i or a0j ~ 0. Watch for divide error.'
 			!zRefij=SQRT( bRef(iComp)*bRef(jComp)/(a0i*a0j) ) /2.d0
 			!zRefij=zRefij*( z0i*a0j+a0i*z0j )/bRefMix*(1-ksij)	! [=] zRef because a0j/sqrt(a0ij) and sqrt(bi*bj)/bMix units cancel
 			!z0Mix=z0Mix+xFrac(iComp)*xFrac(jComp)*( zRefij+kETAij(iComp,jComp)*aRefij )
 			a0ij=SQRT( bRef(iComp)*bRef(jComp)*a0i*a0j )*(1-ksij)  !NOTE: genlzd value for ksij is -0.04
 			a0Mix=a0Mix+xFrac(iComp)*xFrac(jComp)*a0ij/bRefMix !moved 1-ksij to here so dKijDeta works right for z0Mix JRE 2012-07
-			z0ij=0.5d0*( z0i/a0i+z0j/a0j )*a0ij/bRefMix	! check: a0j/sqrt(a0ij) and sqrt(bi*bj)/bMix cancel so units are zRef. 
+			z0ij=0.5d0*( z0i/a0i+z0j/a0j )*a0ij/bRefMix	! check: a0j/sqrt(a0ij) and sqrt(bi*bj)/bMix cancel so units are zRef.
 			z0Mix=z0Mix+xFrac(iComp)*xFrac(jComp)*z0ij
 			!Alt
 			!a0Mix=a0Mix+xFrac(iComp)*xFrac(jComp)*a0ij/bRefMix
@@ -1329,13 +1364,13 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 			else
 				a1ij= -SQRT(a1ijSq)*(1-bipKij)
 			endif
-							
+
 			!a1ij=0.5*(a1i+a1j)*(1-bipKij)		!jre082304
 			!z1ij=eta*da1ij/dEta
 			!z1ij=(1-bipKij)*( etaDA1jDeta+etaDA1iDeta )/2								!jre082304
 			if( (a1i/a1j) < 0 .and. LOUD)write(dumpUnit,*) 'MixRule: a1i/a1j < 0'
 			!z1ij=(1-bipKij)*( z1j*SQRT(a1i/a1j)+z1i*SQRT(a1j/a1i) )/2.d0	!=(1-kij)*(z1j*a1i+x1i*a1j)/SQRT(a1i*a1j)
-			!z1ij=z1ij*SQRT( bVoli*bVolj )/bVolMix !this should be same result as for z0, but simpler connection to molfrac basis. 
+			!z1ij=z1ij*SQRT( bVoli*bVolj )/bVolMix !this should be same result as for z0, but simpler connection to molfrac basis.
 			!a0Mix=a0Mix+xFrac(iComp)*xFrac(jComp)*a0ij/bRefMix
 			!z0ij=0.5d0*(z0i/a0i+z0j/a0j)*a0ij/bRefMix
 			!z0Mix=z0Mix+xFrac(iComp)*xFrac(jComp)*z0ij
@@ -1359,7 +1394,7 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 			z2jPart =0
 			if(a2j < 0)	z2jPart=z2j*SQRT(a2i/a2j)
 			z2ij=(1-bipKij)*( z2jPart+z2iPart )/2  !jre072304  THIS IS WHY A2J CANNOT BE ZERO
-			z2ij=z2ij*SQRT( bVoli*bVolj )/bVolMix !this should be same result as for z0, but simpler connection to molfrac basis. 
+			z2ij=z2ij*SQRT( bVoli*bVolj )/bVolMix !this should be same result as for z0, but simpler connection to molfrac basis.
 			z2Mix=z2Mix+xFrac(iComp)*xFrac(jComp)*(z2ij+kETAij(iComp,jComp)*a2ij)
 			a2KijMix=a2KijMix+xFrac(iComp)*xFrac(jComp)*a2ij*kETAij(iComp,jComp) 	!this is a new term b/c kij=kij(eta)
    			aAttQuadPart(iComp)=aAttQuadPart(iComp)+xFrac(jComp)*a2ij/tKelvin/tKelvin
@@ -1369,7 +1404,7 @@ subroutine MixRule(isZiter,gmol,tKelvin,eta,nComps,bVolMix,a0Mix,a1Mix,a2Mix,z0M
 
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 !C Added by AFG 2010
-!C Deleted by JRE: See FuTpt2d20221229.f90 for old code to compute derivatives of phys terms. 
+!C Deleted by JRE: See FuTpt2d20221229.f90 for old code to compute derivatives of phys terms.
 !C Deprecated in favor of NumDervs for all.																							  C
 !C Derivatives of ref. and perturbation terms in respect to eta and N											  C
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
@@ -1384,23 +1419,27 @@ end	subroutine MixRule
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 
-subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadParms 
+subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadParms
 	!need bVolMix to get rho from eta because alpha(i) ~ rho*bondVol(i) ~ eta*bondVol(i)/bVolMix
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
 	USE BIPs
 	IMPLICIT DoublePrecision(A-H,K,O-Z)
 	character*77 errMsg(11)
 	!doublePrecision KIJ,KTIJ
+	Integer i,nComps,iComp,isZiter,iErrTpt,iErr,jComp
 	DoublePrecision xFrac(nmx),bRef(nmx),bVolRef,tKelvin  !,aMixQuadPart(nmx)
 	DoublePrecision solParEntro(nmx),solParEnerg(nmx) !,zRefMix(5), !a1Mix(5),a2Mix(5),
-    DoublePrecision etaStd,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,etaDA0iDeta,etaDA1iDeta,etaDA2iDeta,a0j,a1j,a2j,z0j,z1j,z2j,eta
-    do i=1,nComps
-        bRef(i)=bVolRef(i,tKelvin)
-    enddo
-    bVolMix=SumProduct(nComps,xFrac,bVolCc_mol)
-    bRefMix=SumProduct(nComps,xFrac,bRef)
-  	etaStd=0.4
-    etaRefStd=etaStd*bRefMix/bVolMix
+  DoublePrecision etaStd,etaRef,a0i,a1i,a2i,z0i,z1i,z2i,etaDA0iDeta,etaDA1iDeta,etaDA2iDeta,a0j,a1j,a2j,z0j,z1j,z2j,eta
+	DoublePrecision bVolMix,sumProduct,bRefMix,etaRefStd
+	DoublePrecision rhoMol_CC,A0KijMix,A1KijMix,A2KijMix,bVoli,bVolj,Vij
+	DoublePrecision chiSO,kSij,Arefij,A0MixPas
+	do i=1,nComps
+			bRef(i)=bVolRef(i,tKelvin)
+	enddo
+	bVolMix=SumProduct(nComps,xFrac,bVolCc_mol)
+	bRefMix=SumProduct(nComps,xFrac,bRef)
+	etaStd=0.4
+	etaRefStd=etaStd*bRefMix/bVolMix
 	do iComp=1,nComps
 		call TptTerms(isZiter,iComp,etaStd,etaRefStd,a0i,a1i,a2i,etaDA0iDeta,etaDA1iDeta,etaDA2iDeta,iErrTpt)
 		solParEntro(iComp)=SQRT( a0i*RgasCal*298*etaStd/bRef(iComp) )
@@ -1426,7 +1465,7 @@ subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadP
 		bVolMix=bVolMix+xFrac(iComp)*vMolecNm3(iComp)*602.22
 	enddo
 	if(bVolMix==0 .and. LOUD)write(dumpUnit,*) 'AxsCalc: bVolMix=0'
-	rhoMol_cc=eta/bVolMix 
+	rhoMol_cc=eta/bVolMix
 
 	a0Mix=0
 	z0Mix=0
@@ -1503,7 +1542,7 @@ subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadP
 			!z1ij=eta*da1ij/dEta
 			!z1ij=(1-bipKij)*( etaDA1jDeta+etaDA1iDeta )/2								!jre082304
 			!z1ij=(1-bipKij)*( z1j*SQRT(a1i/a1j)+z1i*SQRT(a1j/a1i) )/2
-			!z1ij=z1ij*SQRT( bVoli*bVolj )/bVolMix 
+			!z1ij=z1ij*SQRT( bVoli*bVolj )/bVolMix
 			!dKijDeta=(-KU1IJ(iComp,jComp)*eta)/(1-bipKij) !really this is dKijDeta/(1-bipKij)
 			!z1Mix=z1Mix+xFrac(iComp)*xFrac(jComp)*(z1ij+dKijDeta*a1ij)
 			!a1KijMix=a1KijMix+xFrac(iComp)*xFrac(jComp)*a1ij*dKijDeta 	!this is a new term b/c kij=kij(eta)
@@ -1518,7 +1557,7 @@ subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadP
 			!a2ij=(a2i+a2j)/2*(1-bipKij)
 			!a2Mix=a2Mix+xFrac(iComp)*xFrac(jComp)*a2ij
 			!z2ij=(1-bipKij)*( z2j*SQRT(a2i/a2j)+z2i*SQRT(a2j/a2i) )/2  !jre072304
-			!z2ij=z2ij*SQRT( bVoli*bVolj )/bVolMix 
+			!z2ij=z2ij*SQRT( bVoli*bVolj )/bVolMix
 			!dKijDeta=(bipKij-KU0IJ(iComp,jComp))/(1-bipKij) !same as a1
 			!z2Mix=z2Mix+xFrac(iComp)*xFrac(jComp)*(z2ij+dKijDeta*a2ij)
 			!a2KijMix=a2KijMix+xFrac(iComp)*xFrac(jComp)*a2ij*dKijDeta 	!this is a new term b/c kij=kij(eta)
@@ -1532,7 +1571,7 @@ subroutine AxsCalc(xFrac,eta,nComps,tKelvin,A0MixPas,iErr)	!A0mix USEd in SpeadP
 	!aAttKij=(a1KijMix+a2KijMix/tKelvin)/tKelvin
 	return
 end	subroutine AxsCalc
-	
+
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 !C Written by AGF, Nov. 2009																					  C
 !C	Having T,V and nMols, it calculates the Z factor and all derivatives which are needed in critical point,	  C
@@ -1541,22 +1580,22 @@ end	subroutine AxsCalc
 !	id  xi     b	   Z0   Z1	     Z2 	NAS NDS	XA 	XD	     lnPhi
 !	17  0.5	 69.05	11.084	-4592	42776	0	0	1	1      	-2.5705
 !	501 0.5	 44.13	10.414	-3948	20788	0	0	1	1   	-1.9403
-!	bMix	A0Mix	A1Mix	A2Mix	Z0Mix	Z1Mix	Z2Mix	zRep	zAtt	zFactor	
+!	bMix	A0Mix	A1Mix	A2Mix	Z0Mix	Z1Mix	Z2Mix	zRep	zAtt	zFactor
 !	56.59	4.858	-3330	-11343	10.66	-4249	32165	10.656	11.617	0.0393
 !	Example 2.  EtOH+water at 353K,0.1MPa, x1=0.5, Hij=0, Kij= -0.02, eta=0.8 (1st iteration)
 !	id     xi  	   b	   Z0     Z1	Z2  	NAS NDS	bigYhb	  XA 	  XD	lnPhiAssoc
 !	1102  0.5	27.24	173.6	-3722	9873	001	001	1912	0.016	0.016 	-33.03
 !	1921  0.5	 8.94	240.0	-3645	9435	2	2	94.8	0.043	0.043   -20.70
-!	bMix	A0Mix	A1Mix	A2Mix	Z0Mix	Z1Mix	Z2Mix	zRep	zAtt	zAssoc	zFactor	
+!	bMix	A0Mix	A1Mix	A2Mix	Z0Mix	Z1Mix	Z2Mix	zRep	zAtt	zAssoc	zFactor
 !	18.09	27.8	-3301	-2937	184.9	-3477	9129	184.9	-9.78	-17.9	158.25
 !	Example 2b.  EtOH+water at 353K,0.1MPa, x1=0.5, Hij=0, Kij= -0.02, eta=0.4654 (converged)
 !	id  	xi    b	     Z0   	 Z1		Z2 		NAS NDS	bigYhb	  XA 	  XD	lnPhi
 !	1102  0.5	27.24	????	????	????	001	001	????	0.??	0.?? 	  0.24375
 !	1921  0.5	 8.94	????	????	????	2	2	????	0.??	0.??   	 -0.45329
-!	zFactor = 0.0013; 
+!	zFactor = 0.0013;
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 	subroutine FuTptVtot(isZiter,zFactor,aRes,uRes,chemPo,vTotCc,tKelvin,gmol,nComps,iErr)
-	! isZiter = 1 (omit aDep,uDep,lnPhi,derivatives), 0 (omit derivatives), -1 (compute derivatives and all) 
+	! isZiter = 1 (omit aDep,uDep,lnPhi,derivatives), 0 (omit derivatives), -1 (compute derivatives and all)
 	USE GlobConst, only: cmprsblty,CvRes_R
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
 	USE BIPs !NOTE: USE Assoc is not here because no assoc is computed.
@@ -1564,10 +1603,14 @@ end	subroutine AxsCalc
 	IMPLICIT DOUBLEPRECISION(A-H,O-Z)
 	!PARAMETER(etaStep=2.d0/1000.d0,maxRhoStep=1.d0/etaStep)
 	Character*77 errMsg(22)
-	Integer iErrF,idCheck(nmx)
+	Integer iErrF,idCheck(nmx),initCall,iErr,i,j,nComps,iComp,isAcid,iVolatile
+	Integer isZiter,iErrMix,iErrCode,iDoSolvation,iErrNum
 	LOGICAL LOUDER
-	DoublePrecision xFrac(nmx),aRepQuadPart(nmx),aAttQuadPart(nmx),bRef(nmx),gmol(nmx),chemPo(nmx),aRes,uRes 
-    DoublePrecision bVolRef,tKelvin,eta,bVolMix,zFactor,rhoMol_cc !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
+	DoublePrecision xFrac(nmx),aRepQuadPart(nmx),aAttQuadPart(nmx),bRef(nmx),gmol(nmx),chemPo(nmx),aRes,uRes
+  DoublePrecision bVolRef,tKelvin,eta,bVolMix,zFactor,rhoMol_cc !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
+	DoublePrecision UresRep,TotMoles,bRefMix,TcVolatile,Hres_RT,Ures_RT,Ares_RT,Sres_R
+	DoublePrecision eta2,eta3,eta4,AtvRef,GF,VtotCc,dGF_dEta,UdepGF,Z2Gex,d2GF_dEta2
+	DoublePrecision h_nMichelsen,PMPa,bVolk,bRefk,fugBon
 	data initCall/1/
 	LOUDER=LOUD
 	!LOUDER=.TRUE.
@@ -1595,7 +1638,7 @@ end	subroutine AxsCalc
         endif
 		do j=1,nTypes(i)
 			if(idType(i,j)==1603)isAcid=1
-		enddo 
+		enddo
     enddo
    if(tKelvin < tKmin(iVolatile)*0.998D0)then	   !round TKmin down a little for possible lost precision
         iErr=5
@@ -1607,7 +1650,7 @@ end	subroutine AxsCalc
     Ares_RT=86.8686D0 !initialize to error indicator in case of bad return
     Sres_R =86.8686D0 !initialize to error indicator in case of bad return
     zFactor=86.8686D0 !initialize to error indicator in case of bad return
-    if(iErr > 10)return	  ! let iErr==5 be a warning. e.g. liquid density may be ok although Psat would be bogus.  
+    if(iErr > 10)return	  ! let iErr==5 be a warning. e.g. liquid density may be ok although Psat would be bogus.
     !bVolPure=bVolMix
 	rhoMol_cc=totMoles/vTotCc
 	eta=rhoMol_cc*bVolMix
@@ -1630,13 +1673,13 @@ end	subroutine AxsCalc
         if(LOUDER)write(dumpUnit,*)'FuTptVtot: iErrMix=',iErrMix
 		!call BeepMsg(errMsg(iErr))
 		return
-	endif 
+	endif
 	zRep=z0Mix
 	aTvRef=a0Mix
 	aAtt=( a1Mix+   a2Mix/tKelvin )/tKelvin 	 ! => a3 = a2*g0*exp{-g1*[(eta-eta0)^2-eta0^2]}/3; g0[=]K
-	zAtt=( z1Mix+   z2Mix/tKelvin )/tKelvin	 ! 
+	zAtt=( z1Mix+   z2Mix/tKelvin )/tKelvin	 !
 	uAtt=( a1Mix+ 2*a2Mix/tKelvin )/tKelvin
-	if(bGaussEx)then 
+	if(bGaussEx)then
 		Gf=1
 		dGf_dEta=0
 		d2Gf_dEta2=0
@@ -1647,14 +1690,14 @@ end	subroutine AxsCalc
 		!& dZ_dEta = dZ_dEta0 + dZ_dEta1/T + (dA2/dEta*Gf + A2*dGf_dEta)/T^2+ (eta*d2A2/dEta2*Gf &
 		!                                                            +2*eta*dA2/dEta*dGf_dEta + A2*eta*d2Gf_dEta2)/T^2
 		!P = Z*rho*R*T => dP_dRho = Z*R*T + rho*R*T*dZ_dRho = R*T*(Z+eta*dZ_dEta)
-		!dRho/rho = -dV/V => V*dP_dV = -rho*dP_dRho => dP_dV = -rho^2*dP_dRho  
+		!dRho/rho = -dV/V => V*dP_dV = -rho*dP_dRho => dP_dV = -rho^2*dP_dRho
 		z2Gex=z2Mix*Gf+a2Mix*eta*dGf_dEta
 		aAtt=( a1Mix+ a2Mix*Gf/tKelvin )/tKelvin 	 ! => a3 = a2*g0*exp{-g1*[(eta-eta0)^2-eta0^2]}/3; g0[=]K
-		zAtt=( z1Mix+ z2Gex/tKelvin )/tKelvin	 ! 
-		uAtt=( a1Mix+ 2.d0*a2Mix/tKelvin*Gf+a2Mix/tKelvin*uDepGf )/tKelvin 
+		zAtt=( z1Mix+ z2Gex/tKelvin )/tKelvin	 !
+		uAtt=( a1Mix+ 2.d0*a2Mix/tKelvin*Gf+a2Mix/tKelvin*uDepGf )/tKelvin
 	endif
 	!a_d=a2Mix/a1Mix/TC(1)
-	
+
 	!C We define a flag for association term here to avoid calling Werthiem routine when it is not necessary...
 	!write(dumpUnit,*)'FuTptVtot: calling Wertheim'
     if(iErr < 11)call Wertheim(isZiter,eta,tKelvin,xFrac,nComps,zAssoc,aAssoc,uAssoc,fugAssoc,iErrCode)
@@ -1667,7 +1710,7 @@ end	subroutine AxsCalc
 		iErr=12
 		return
 	endif
-	iDoSolvation=0 ! all of aBipDA is zero as of 20221226, so no need to do solvation. Change to 1 if situation changes. 
+	iDoSolvation=0 ! all of aBipDA is zero as of 20221226, so no need to do solvation. Change to 1 if situation changes.
 	if ( ABS(zAssoc) > zeroTol .and. isZiter==0) then
 		if(iDoSolvation==1)call WertheimFugc(xFrac,nComps,eta,fugAssoc,h_nMichelsen,iErrF)
 	endif
@@ -1678,29 +1721,29 @@ end	subroutine AxsCalc
 		if(LOUDER)write(dumpUnit,*)errMsg(iErr)
 		return
 	endif
-	
+
 	!if(LOUDER)write(dumpUnit,*)'uAtt,uAssoc',uAtt,uAssoc,uDep
 	zFactor=(1.d0+zRep+zAtt+zAssoc) !+zNC
 	PMpa=(zFactor)*Rgas*rhoMol_cc*tKelvin
 	if(isZiter > 0)return
-	aRep=aTvRef 
+	aRep=aTvRef
 	aRes=aRep+aAtt+aAssoc !+aDepNC
 	uRes=uAtt+uAssoc
     AresRep_RT=aRep
-	
+
 	aRes_RT=aRes
 	uRes_RT=uRes
-	sRes_R =-(aRes-uRes) 
+	sRes_R =-(aRes-uRes)
 	hRes_RT=uRes+zFactor-1.d0
 	DO iComp=1,nComps
-		bVolk=bVolCc_mol(iComp) 
+		bVolk=bVolCc_mol(iComp)
 		bRefk=bVolRef(iComp,tKelvin) !Function bVolRef()...
 		fugRep(iComp)=bRefk/bRefMix*(z0Mix-a0Mix)+2*aRepQuadPart(iComp)
 		!fugRep(iComp)=bVolk/bVolMix*(z0Mix-a0Mix)+2*aRepQuadPart(iComp)
 		fugAtt(iComp)=bVolk/bVolMix*(zAtt - aAtt) + 2*aAttQuadPart(iComp)
 		!aAttQuadPart=aAttQuadPart+etaPow*aMixQuadPart(kComp,iCoeff)
 		FUGBON=fugAssoc(iComp)
-		chemPo(iComp)=FUGREP(iComp)+FUGATT(iComp)+fugAssoc(iComp) !+(zNC-aDepNC)*bVolk/bVolMix+2.d0*aDepNC 
+		chemPo(iComp)=FUGREP(iComp)+FUGATT(iComp)+fugAssoc(iComp) !+(zNC-aDepNC)*bVolk/bVolMix+2.d0*aDepNC
 		if(LOUDER)write(dumpUnit,'(a,5E12.4)')' FuVtot:fugrep,fugatt,fugbon,Z',fugrep(iComp),fugatt(iComp),fugbon,zFactor
 	enddo
 	if(LOUDER)write(dumpUnit,601) ' FuTptVtot: total z,a,u,lnPhi=',zFactor,aRes,uRes,chemPo(1:nComps)
@@ -1730,9 +1773,11 @@ end	subroutine AxsCalc
 	USE BIPs
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	character*77 errMsg(11)
+	Integer iErr,nComps,iComp,isZiter,iErrMix,iFrac
 	!DIMENSION XA(nmx,maxTypes),XD(nmx,maxTypes),XC(nmx,maxTypes)
 	DoublePrecision a0Pure(2),a1Pure(2),a2Pure(2),xFrac(nmx),aRepQuadPart(nmx),aAttQuadPart(nmx)
 	DoublePrecision tKelvin,bVolMix,eta !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
+	DoublePrecision A0Xs,A1Xs,A2Xs
 	errMsg(1)='XsAs Error: This routine permits only 2 components.'
 	iErr=0
 	if(nComps.ne.2)then
@@ -1748,7 +1793,7 @@ end	subroutine AxsCalc
 		xFrac(1)=0
 		xFrac(2)=0
 		xFrac(iComp)=1
-		call MixRule(isZiter,xFrac,tKelvin,eta,nComps,bVolMix,a0Pure(iComp),a1Pure(iComp),a2Pure(iComp), & 
+		call MixRule(isZiter,xFrac,tKelvin,eta,nComps,bVolMix,a0Pure(iComp),a1Pure(iComp),a2Pure(iComp), &
 		                                                                     z0Mix,z1Mix,z2Mix,aRepQuadPart,aAttQuadPart,iErrMix)
 	enddo
 	do iFrac=0,10,1
@@ -1766,33 +1811,35 @@ end	subroutine AxsCalc
 
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 	DoublePrecision Function bVolRef(i,tKelvin)
-	USE GlobConst !, only:ID 
+	USE GlobConst !, only:ID
 	USE SpeadParms, only:isHeNeH2
-    Implicit DoublePrecision(A-H,O-Z)
+  Implicit DoublePrecision(A-H,O-Z)
+	Integer i
 	!Purpose: Enable softening of the reference contribution using the E&D FPE'86 correlation.
-	DoublePrecision nEff,gammln,tKelvin ! simplifies the equations while accurately conveying the name.
-    dEhs_sigmaCube=1
-    if(isHeNeH2(i))then  !isHeNeH2(i) is part of GlobConst
-        nEff=9	 ! H2(902),D2(925),Ne(919)
-		if(id(i)==913.or.id(i)==923)nEff = 15	  !He3,He4
-		p2 = (.0093d0*nEff-.0592d0)*nEff !E&D(1986)
-		p2 = ( (nEff-6)/6 )**2 /exp(  gammln( (nEff-3)/nEff )  )**(2*nEff/3) ! ESK(2019)
-		!write(dumpUnit,*)'bVolRef: p2 = ', p2
-		!write(dumpUnit,*)
-		p1 = (nEff-1)  
-		p1 = 1.13*nEff-3.28 !ESK(2019) 
-		eps_kB=2	!Helium
-		if(id(i)==902.or.id(i)==925.or.id(i)==919)eps_kB=15	 ! H2,D2,Ne
-        Tstar=tKelvin/eps_kB !eps/kB for softness correction.
-		rMin_sigmaCube=(nEff/6)**(3/(nEff-6)) 
-		E0=1  !E&D
-		E0=0 !ESK     
-        dEhs_sigmaCube=( p2*Tstar*Tstar+p1*Tstar+1 )**( -3.D0/(2*nEff+E0) )*rMin_sigmaCube 
-		! JRE FPE, 86. rMin_Sigma^3=(n/6)^( 3/(n-6) ) = 1.5 if n=9.
-    endif
-    bVolRef=bVolCc_mol(i)*dEhs_sigmaCube
-    return
-    end
+	DoublePrecision nEff,gammln,tKelvin,dEhs_sigmaCube,rMin_sigmaCube! simplifies the equations while accurately conveying the name.
+	DoublePrecision P2,P1,eps_kB,Tstar,E0
+	dEhs_sigmaCube=1
+	if(isHeNeH2(i))then  !isHeNeH2(i) is part of GlobConst
+			nEff=9	 ! H2(902),D2(925),Ne(919)
+	if(id(i)==913.or.id(i)==923)nEff = 15	  !He3,He4
+	p2 = (.0093d0*nEff-.0592d0)*nEff !E&D(1986)
+	p2 = ( (nEff-6)/6 )**2 /exp(  gammln( (nEff-3)/nEff )  )**(2*nEff/3) ! ESK(2019)
+	!write(dumpUnit,*)'bVolRef: p2 = ', p2
+	!write(dumpUnit,*)
+	p1 = (nEff-1)
+	p1 = 1.13*nEff-3.28 !ESK(2019)
+	eps_kB=2	!Helium
+	if(id(i)==902.or.id(i)==925.or.id(i)==919)eps_kB=15	 ! H2,D2,Ne
+			Tstar=tKelvin/eps_kB !eps/kB for softness correction.
+	rMin_sigmaCube=(nEff/6)**(3/(nEff-6))
+	E0=1  !E&D
+	E0=0 !ESK
+			dEhs_sigmaCube=( p2*Tstar*Tstar+p1*Tstar+1 )**( -3.D0/(2*nEff+E0) )*rMin_sigmaCube
+	! JRE FPE, 86. rMin_Sigma^3=(n/6)^( 3/(n-6) ) = 1.5 if n=9.
+	endif
+	bVolRef=bVolCc_mol(i)*dEhs_sigmaCube
+	return
+	end
 	FUNCTION gammln(xx)  ! returns the natural log of the gamma function.
 	DOUBLE PRECISION gammln,xx
 	INTEGER j
@@ -1817,17 +1864,18 @@ DATA cof/76.18009172947146d0,-86.50532032941677d0,24.01409824083091d0,-1.2317395
 	subroutine ChemPoPhysNum(chemPo,eta,tKelvin,gmol,nComps,iErr)
 	!Purpose: Eval the chemPo of phys part by numerical derivative to check analytical.
 	!need bVolMix to get rho from eta because alpha(i) ~ rho*bondVol(i) ~ eta*bondVol(i)/bVolMix
-	!need vMolecNm3 in Wertheim	just because Marty wrote the code badly.  
+	!need vMolecNm3 in Wertheim	just because Marty wrote the code badly.
 	USE SpeadParms !GlobConst+Assoc(XA,XD,XC)+AiCoeffs etc.
 	USE BIPs
 	IMPLICIT DoublePrecision(A-H,O-Z)
+	Integer iErr,i,k,nComps,isZiter,iErrMix
 	DoublePrecision xFracPert(nmx),chemPo(nmx),xFrac(nmx),gmol(nmx),bRef(nmx),bVolRef
 	DoublePrecision aRepQuadPart(nmx),aAttQuadPart(nmx),zPlus,zMinus,zMid !,zRefMix(5)!,a1Mix(5),a2Mix(5)
-    DoublePrecision tKelvin,etaPlus,etaMinus,bVolMix !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
-
+  DoublePrecision tKelvin,etaPlus,etaMinus,bVolMix !,a0Mix,a1Mix,a2Mix,z0Mix,z1Mix,z2Mix
+	DoublePrecision redStep,totMoles,bRefMix,dn,eta,Aminus,Aplus
 	iErr=0
 	totMoles=SUM(gmol) ! SUM() is an intrinsic function
-	if(ABS(totMols) < 0.001 .and. LOUD)write(dumpUnit,*) 'FuTpt: totMols ~0? Will try renormalizing, but you should check input.'
+	if(ABS(totMoles) < zeroTol .and. LOUD)write(dumpUnit,*) 'FuTpt: totMoles ~0? Will try renormalizing, but you should check input.'
 	bVolMix=0
 	bRefMix=0
     DO i=1,nComps
@@ -1867,5 +1915,5 @@ DATA cof/76.18009172947146d0,-86.50532032941677d0,24.01409824083091d0,-1.2317395
 
 	return
 	end
-	
+
 
