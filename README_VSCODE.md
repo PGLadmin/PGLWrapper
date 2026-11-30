@@ -305,11 +305,11 @@ The top level 'Project Outline' line includes a flyout menu of icons when hoveri
 
 ##### Repo Listing
 
-Hovering over MDNAProject provides the following links:
+Hovering over PGLWrapper provides the following links:
 
-* MDNAproject > Configure: rewrites the CMake cache
-* MDNAproject > Build: Don't use to avoild clashes with the different link modes in the repo. This is similar to the option in the Project Outline menu described above.
-* MDNAproject > Clean: Cleans the previous compile/link for all projects in the repo, similar to the options from the Project Outline menu above.
+* PGLWrapper > Configure: rewrites the CMake cache
+* PGLWrapper > Build: Don't use to avoild clashes with the different link modes in the repo. This is similar to the option in the Project Outline menu described above.
+* PGLWrapper > Clean: Cleans the previous compile/link for all projects in the repo, similar to the options from the Project Outline menu above.
 
 ##### Subproject Listings
 

@@ -1,8 +1,8 @@
- EOS=          1 PR             
+ EOS=           4  ESD-MEM2       
   NUMBER OF COMPONENTS (0 TO QUIT)   
            2
   ID NOS. OF THE COMPONENTS OR ZEROS FOR LIST  
-        1101        1060
+        1102        1921
  DO YOU WANT TO MODIFY THE BIP MATRIX? (Y/N)
   
   The requested type of calculation is:

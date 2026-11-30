@@ -51,9 +51,14 @@ add_library(PGLdll SHARED
     ${PGLDLL_SOURCES_LCL}
 )
 
+set(PGLDLL_MODULE_DIR "${CMAKE_BINARY_DIR}/mod/PGLdll")
+set_target_properties(PGLdll PROPERTIES
+    Fortran_MODULE_DIRECTORY "${PGLDLL_MODULE_DIR}"
+)
+
 # Expose the module output directory to downstream targets automatically
 target_include_directories(PGLdll PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/mod>
+    $<BUILD_INTERFACE:${PGLDLL_MODULE_DIR}>
 )
 
 # --- Intel Fortran flags (Windows) -------------------------------------------

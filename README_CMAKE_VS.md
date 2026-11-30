@@ -126,12 +126,12 @@ On the welcome screen, bypass all options for opening Solutions or Projects, or 
 Use the link to 'Continue without code'.
 
 * File → Open → Folder…
-* Select: MDNAproject/
+* Select: PGLWrapper/
 
 Alternative (forces CMake mode)
 
 * File → Open → CMake…
-* Select: MDNAproject/CMakeLists.txt
+* Select: PGLWrapper/CMakeLists.txt
 
 This ensures Visual Studio enters CMake Project Mode, not Workspace Mode.
 
@@ -163,7 +163,7 @@ Project Menu will list
 
 * View CMakeCache.txt
 
-* Edit Cmake Presets for MDNAProject
+* Edit Cmake Presets for PGLWrapper
 
 * CMake Workspace Settings
 

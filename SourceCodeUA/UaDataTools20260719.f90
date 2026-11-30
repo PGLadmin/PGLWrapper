@@ -513,7 +513,7 @@ End Subroutine PureVpTable !(IDi,nPts,Tvp,Pvp,TCi,PCi,iErr)
 	IMPLICIT DOUBLEPRECISION (A-H,K,O-Z)
 	PARAMETER (listPool=1000)
 	logical switched
-	character bipFile*88, dumString*88
+	character bipFile*255, dumString*88
 	!integer GetBIPs
 	dimension idBinarY(listPool),idComp(NC),alphaDB(listPool),KIJDB(listPool),KTIJDB(listPool),&
 	wsTAUij (listPool),wsTAUji (listPool),wsTauTij(listPool),wsTauTji(listPool)

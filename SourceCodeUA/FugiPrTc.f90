@@ -21,7 +21,8 @@ subroutine GetPrTc(NC,iErrCode)
 	!  Programmed by:  JRE 07/00
 	USE PrTcParms ! GlobConst(bVol)+alphaL-M+cvol & PREosParms
 	Implicit DoublePrecision( A-H,K,O-Z)
-	character*99 bipFile,inFile,dumString
+	character*255 bipFile,inFile
+	character*99 dumString
 	integer GetBIPs
 	LOGICAL LOUDER
 	LOUDER=LOUD

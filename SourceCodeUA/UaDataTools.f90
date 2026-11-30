@@ -16,14 +16,16 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 Integer Function IsAssoc(idpas)
-	!USE GlobConst
-	USE CritParmsDb
+!USE GlobConst
+USE CritParmsDb
+Integer idPas
 	IsAssoc=0
 	if(classDb(crIndex(idpas))=='assoc'.or.classDb(crIndex(idpas))=='Asso+')IsAssoc=1
 	return
 end
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 Integer Function IsOdd(i)
+	Integer i
 	IsOdd=mod(i,2)
 	return
 end
@@ -32,6 +34,7 @@ Subroutine ReadRef(dataString,refString) ! ID() or idCas() USEd from GlobConst
 	character(*) dataString
 	character(*) refString
 	character*1 tabChar
+	integer length,j,idStart
 	tabChar = char(9)
 	length=LEN(  TRIM( dataString )  )
 	!idStart=1
@@ -50,6 +53,7 @@ end
 	!		   datasets may be read with or without header per dataset.
 	!
 	Implicit DoublePrecision(a-h,o-z)
+	Integer iErr,maxLines,maxVars,inUnit,lineCount,ierRead,ioErr,iVar,nVars,nLines
 	DoublePrecision	var(maxLines,maxVars)
 	Character*77 header77,dumString !,inFile77
 	Character*3 nexString3,nexCheck
@@ -83,8 +87,11 @@ end
 	USE GlobConst, Only:PGLinputDir,LOUD,dumpUnit
 	! Purpose: Read Tm(K) and Hfus(J/mol) from input file.
 	Implicit DoublePrecision(a-h,o-z)
+	Integer inUnitHfus,nHfus,notFound,iErr,i,ioErr
+	Integer idCas,idDippr,id
+	DoublePrecision Tm,Hfus,TmDb,HfusTDE,HfusDip
 	Character*77 HfusFile,FN !,inFile77
-    FN="Hfus.txt"
+  FN="Hfus.txt"
 	HfusFile=TRIM(PGLinputDir)//'\'//TRIM(FN)
 	if(LOUD)write(dumpUnit,*)'HfusFile=',TRIM(HfusFile)
 	inUnitHfus=51
@@ -125,10 +132,10 @@ end
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	subroutine IdDipprLookup(NC,idCas,iErr,errMsgPas)
-    USE GlobConst, only:ID,nmx,LOUD,dumpUnit,nCritSet,class
-	USE CritParmsDb, only:idCasDb,IDnum,CrIndex,nDeckDb,classDb
+  USE GlobConst, only:ID,nmx,LOUD,dumpUnit,nCritSet,class
+	USE CritParmsDb, only:idCasDb,IDnum,nDeckDb,classDb
 	Implicit NONE
-    integer idCas(nmx),iErr,NC,iComp,iGotIt,I
+  integer idCas(nmx),iErr,NC,iComp,iGotIt,I
 	character*77 errMsg(0:22),errMsgPas
 	LOGICAL LOUDER
 	LOUDER=LOUD
@@ -182,14 +189,12 @@ end
 	USE GlobConst, ONLY:LOUD,dumpUnit,zeroTol,PGLinputDir,nCritSet
 	USE CritParmsDb
 	IMPLICIT DoublePrecision(A-H,O-Z)
-    Integer ndbLocal
-	!CHARACTER*4 tCode,pCode,vCode
-	!character*132 readText,dumText
-	!character*12  form
-	character*251 inFile,dumString,errMsgPas,errMsg(0:21)
+  Integer ndbLocal,iDirLength,iErrCode,ioErr,ioErr2,nDeck1,nDbUsed,i
+	DoublePrecision PcTemp,twuL,twuM,twuN,cvt,Tmin,rhoG_CC
+	Character*255 inFile,dumString,errMsgPas,errMsg(0:21)
 	LOGICAL LOUDER
-    LOUDER=LOUD
-    !LOUDER=.TRUE.
+  LOUDER=LOUD
+  !LOUDER=.TRUE.
 	iDirLength=LEN_TRIM(PGLinputDir)
 	inFile=' '
 	inFile(1:iDirLength)=PGLinputDir(1:iDirLength)
@@ -306,12 +311,13 @@ end
 	USE GlobConst
 	USE CritParmsDb
 	Implicit DoublePrecision(A-H,O-Z)
-	character*251 errMsg
+	Integer iErrLoadCrit,NdTemp,nCritTmp,iErrCode,NC,iComp,j,iGotIt
+	character*255 errMsg
 	LOGICAL LOUDER
 	LOUDER=LOUD
 	!LOUDER=.TRUE.
 	!	eHbKcalMol(nmx),bondVolNm3(nmx),ND(nmx),NDS(nmx),NAS(nmx)
-    iErrLoadCrit=0
+  iErrLoadCrit=0
 	if(nDeckDb.ne.nCritSet)then
         NDtemp=nDeckDb
         NCritTmp=nCritSet
@@ -368,9 +374,10 @@ end
 	!	   ID - VECTOR OF COMPONENT ID'S INPUT FOR COMPUTATIONS
 	!OUTPUT:
 	!VAPOR PRESSURE COEFFICIENTS FROM DIPPR DATABASE: VpCoeffsSd(nVpDb,5).
-    USE GlobConst, only: PGLinputDir,LOUD,dumpUnit
-    USE VpDb ! Stores all the coefficients.
+  USE GlobConst, only: PGLinputDir,LOUD,dumpUnit
+  USE VpDb ! Stores all the coefficients.
 	IMPLICIT DOUBLEPRECISION(A-H,O-Z)
+	Integer iErrCode,iDirLength,ioErr,nDeck1,i,iCoeff
     character*255 inFile
     LOGICAL LOUDER
     LOUDER=LOUD
@@ -414,11 +421,11 @@ end
 	!	   ID - VECTOR OF COMPONENT ID'S INPUT FOR COMPUTATIONS
 	!OUTPUT:
 	!VAPOR PRESSURE COEFFICIENTS FROM DIPPR DATABASE posted to USEd VpDb
-	USE GlobConst, only:DEBUG,nmx,dumpUnit
+	USE GlobConst, only:nmx,dumpUnit
 	USE VpDb
 	LOGICAL notFound
 	!DoublePrecision vpCoeffs(nmx,5)
-	Integer ID(nmx)
+	Integer ID(nmx),initCall,iErrCode,iComp,NC,iCoeff
 	Data initCall/1/
 	iErrCode=0
 	if(initCall==1)then
@@ -454,7 +461,8 @@ Subroutine PureVpTable(IDi,nPts,Tvp,Pvp,TCi,PCi,iErr)
 	USE VpDb
 	USE CritParmsDb
 	Implicit DoublePrecision(A-H,k,O-Z)
-	DoublePrecision Tvp(22),Pvp(22)
+	Integer iErr,indx,IDi,nPts,iTr
+	DoublePrecision Tvp(22),Pvp(22),TminLocal,TmaxLocal,Tci,Pci,Tkelvin,PVPi
 	!Tabulate vapor pressure from highest to lowest at Tr increments of 0.05. e.g., 0.95,0.9,0.85...
 	iErr=0
 	indx=indexVpDb(IDi)
@@ -491,7 +499,7 @@ End Subroutine PureVpTable !(IDi,nPts,Tvp,Pvp,TCi,PCi,iErr)
 	!	   ID - VECTOR OF COMPONENT ID'S INPUT FOR COMPUTATIONS
 	!OUTPUT:
 	!VAPOR PRESSURE COEFFICIENTS FROM DIPPR DATABASE posted to USEd VpDb
-	USE GlobConst, only:DEBUG,nmx,dumpUnit,ID !,nComps
+	USE GlobConst, only:nmx,dumpUnit,ID !,nComps
 	USE VpDb
 	Implicit NONE
 	DoublePrecision Tkelvin
@@ -517,12 +525,14 @@ End Subroutine PureVpTable !(IDi,nPts,Tvp,Pvp,TCi,PCi,iErr)
 	integer function GetBIPs(bipFile,idComp,NC)
 	USE GlobConst
 	USE BIPs
-	IMPLICIT DOUBLEPRECISION (A-H,K,O-Z)
-	PARAMETER (listPool=1000)
-	logical switched
-	character bipFile*255, dumString*255
-	!integer GetBIPs
-	dimension idBinarY(listPool),idComp(NC),alphaDB(listPool),KIJDB(listPool),KTIJDB(listPool),&
+	IMPLICIT DoublePrecision(A-H,K,O-Z)
+	Integer, PARAMETER :: listPool=1000
+	Logical switched
+	Character(len=255), intent(in) :: bipFile
+	Character*255 dumString
+	Integer NC,initial,ioErr,item,numBips,iComp,jComp,IDbin,itemFound
+	Integer idBinarY(listPool),idComp(NC)
+	DoublePrecision alphaDB(listPool),KIJDB(listPool),KTIJDB(listPool),&
 	wsTAUij (listPool),wsTAUji (listPool),wsTauTij(listPool),wsTauTji(listPool)
 	!dimension ks0ij(nmx,nmx),ks1ij(nmx,nmx)
 	!data initial/0/
@@ -616,11 +626,11 @@ End Subroutine PureVpTable !(IDi,nPts,Tvp,Pvp,TCi,PCi,iErr)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 subroutine IdTrcLookup(NC,IdTrc,ier,errMsgPas)
 	!Purpose: lookup dippr and CAS IDs given IdTrc
-    USE GlobConst, only:ID,idCas,PGLinputDir,DumpUnit,LOUD
-	parameter(maxDb=3000)
-	character*77 errMsg(0:22),errMsgPas
-	character inFile*251
-	dimension IdTrc(*)
+  USE GlobConst, only:ID,idCas,PGLinputDir,DumpUnit,LOUD
+	Integer, parameter :: maxDb=3000
+	Character*77 errMsg(0:22),errMsgPas
+	Character inFile*255
+	Integer IdTrc(*),initCall,ier,i,IDTrcDb,IDdb,IDcasDb,numDB,NC,iComp,iGotIt
 	dimension IdTrcDb(maxDb),idDb(maxDb),idCasDb(maxDb)
 	data initCall/1/
 	inFile=TRIM(PGLinputDir)//'\idTrcDipCas.TXT' ! // is the concatenation operator
@@ -672,11 +682,11 @@ end subroutine IdTrcLookup
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 subroutine IdCasLookup(NC,idCasPas,ier,errMsgPas)	!ID USEd from GlobConst
-    USE GlobConst, only:ID,NMX
+  USE GlobConst, only:ID,NMX
 	USE CritParmsDb
 	!parameter(maxDb=3000)
 	character*77 errMsgPas !,errMsg(0:11),dumString
-	integer idCasPas(NMX)
+	integer idCasPas(NMX),NC,ier,i
     idCasPas(1:NC)=0
 	ier=0
 	errMsgPas=' IdCasLookup: No problem'
@@ -688,17 +698,17 @@ subroutine IdCasLookup(NC,idCasPas,ier,errMsgPas)	!ID USEd from GlobConst
 end
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	subroutine IdCasLookupOld(NC,idCas,ier,errMsgPas)
-    USE GlobConst, only:ID,idTrc,nmx,class,DEBUG,LOUD,PGLinputDir,dumpUnit,name
+  USE GlobConst, only:ID,idTrc,nmx,class,LOUD,PGLinputDir,dumpUnit,name
 	USE CritParmsDb
-	parameter(maxDb=3000)
+	Integer, Parameter :: maxDb=3000
 	character*77 errMsg(0:11),errMsgPas,dumString
-	character*251 inFile
+	character*255 inFile
 	character*28 NameDb(maxDb)
 	!character*5 classdb(maxDb)
-	integer idCas(nmx)
+	integer idCas(nmx),ier,iGotIt,nDeck,i,ioErr,NC,iComp
 	integer idDb(maxDb),idTrcDb(maxDb) !,idCasDb(maxDb),
-    !OPEN(50,FILE='c:\spead\idTrcDipCas.TXT')
-		inFile=TRIM(PGLinputDir)//'\idTrcDipCas.TXT' ! // is the concatenation operator
+  !OPEN(50,FILE='c:\spead\idTrcDipCas.TXT')
+	inFile=TRIM(PGLinputDir)//'\idTrcDipCas.TXT' ! // is the concatenation operator
 	if(LOUD)write(dumpUnit,*)'idCasLookup: inFile=',TRIM(inFile)
 	OPEN(50,FILE=inFile)
 	errMsg(0)='No Problem'
@@ -755,6 +765,7 @@ end
 
 	subroutine PrintErrFlash(iErrCode)
 	USE GlobConst
+	Integer iErrCode
 	if(LOUD)write(dumpUnit,*)'PrintErrFlash:iErrCode=',iErrCode
 	IF(iErrCode.EQ.1)write(dumpUnit,*)'LLeFL:Initial guess REQUIRED.'
 	IF(iErrCode.EQ.2)write(dumpUnit,*)'Flash:ERROR ALL UPPER PHASE'
@@ -815,7 +826,7 @@ SUBROUTINE GetCritCas(NC,idCas,iErrCode)	!GetCritCas assumes ID(GlobConst)=IdCas
 END ! subroutine GetCritCas()
 
       DOUBLE PRECISION FUNCTION AvgAbsRelDev(N,X,Y)
-      INTEGER N
+      INTEGER N,i
       DOUBLE PRECISION X(N),Y(N)
 !C     **********
 !C
@@ -839,7 +850,7 @@ END ! subroutine GetCritCas()
       END
 
       DOUBLE PRECISION FUNCTION BiasRelDev(N,X,Y)
-      INTEGER N
+      INTEGER N,i
       DOUBLE PRECISION X(N),Y(N)
 !C     **********
 !C
@@ -864,7 +875,7 @@ END ! subroutine GetCritCas()
 
 
       DOUBLE PRECISION FUNCTION AvgAbsDev(N,X,Y)
-      INTEGER N
+      INTEGER N,i
       DOUBLE PRECISION X(N),Y(N)
 !C     **********
 !C
@@ -882,24 +893,24 @@ END ! subroutine GetCritCas()
       RETURN
       END
 
-      DOUBLE PRECISION FUNCTION SumProduct(N,X,Y)
+DOUBLE PRECISION FUNCTION SumProduct(N,X,Y)
 	USE GlobConst !for LOUD
-      INTEGER N
-      DOUBLE PRECISION X(N),Y(N)
+  INTEGER N,i
+  DOUBLE PRECISION X(N),Y(N)
 	!zeroTol=1.D-11 !zeroTol is now global
-      SumProduct=0
-      do i=1,N
-          SumProduct=SumProduct+X(i)*Y(i)
-      enddo
+	SumProduct=0
+	do i=1,N
+			SumProduct=SumProduct+X(i)*Y(i)
+	enddo
 	if( ABS(SumProduct) < zeroTol .and. LOUD)then
-		write(dumpUnit,*)'SumProduct: N,x1,y1',N,X(1),Y(1)
+	write(dumpUnit,*)'SumProduct: N,x1,y1',N,X(1),Y(1)
 	endif
-      return
-      end
+	return
+	end
 
-      FUNCTION ENORMua(N,X)
-      INTEGER N
-      DOUBLE PRECISION X(N),SqrtArg,SumSq,ENORMua
+	FUNCTION ENORMua(N,X)
+	INTEGER N
+	DOUBLE PRECISION X(N),SqrtArg,SumSq,ENORMua
 !C     **********
 !C
 !C     FUNCTION ENORM
@@ -939,7 +950,7 @@ END ! subroutine GetCritCas()
       END
 
       DOUBLE PRECISION FUNCTION SumXmY2(N,X,Y)
-      INTEGER N
+      INTEGER N,i
       DOUBLE PRECISION X(N),Y(N),DIF(N),SumSq
 !C     **********
 !C
@@ -957,26 +968,22 @@ END ! subroutine GetCritCas()
       END
 
 DOUBLE PRECISION FUNCTION RmsDev(N,X,Y)
-      INTEGER N
-      DOUBLE PRECISION X(N),Y(N),SqrtArg,SumSq,dif(N)
-!C     **********
-!C
-!C     FUNCTION ENORM
-!C
-!C     GIVEN AN N-VECTOR X, THIS FUNCTION CALCULATES THE
-!C     EUCLIDEAN NORM OF X.
-!C
-!C     THE EUCLIDEAN NORM IS COMPUTED BY ACCUMULATING THE SUM OF
-      DO I=1,N
-          dif(I)=X(I)-Y(I)
-      ENDDO
-      SqrtArg=SumSq(N,dif)/N
-      if(SqrtArg < 0)then
-          RmsDev=86.8686
-      else
-          RmsDev=DSQRT(SqrtArg)
-      endif
-      RETURN
+	INTEGER N,i
+	DOUBLE PRECISION X(N),Y(N),SqrtArg,SumSq,dif(N)
+	!C     **********
+	!C     FUNCTION RmsDev
+	!C     GIVEN AN N-VECTOR X, THIS FUNCTION CALCULATES THE
+	!C     EUCLIDEAN NORM OF X.
+	DO I=1,N
+			dif(I)=X(I)-Y(I)
+	ENDDO
+	SqrtArg=SumSq(N,dif)
+	if(SqrtArg < 0 .or. N == 0)then
+			RmsDev=86.8686
+	else
+			RmsDev=DSQRT(SqrtArg/N)
+	endif
+	RETURN
 END	FUNCTION RmsDev
 
 DOUBLE PRECISION FUNCTION SumSq(N,X)
@@ -1106,7 +1113,7 @@ FUNCTION ToUpper(string) RESULT(upper)
   upper = string
   DO i = 1, LEN(string)
      ich = ICHAR(string(i:i))
-     ! lowercase a–z are ASCII 97–122
+     ! lowercase aï¿½z are ASCII 97ï¿½122
      IF (ich >= ICHAR('a') .AND. ich <= ICHAR('z')) THEN
         upper(i:i) = CHAR(ich - 32)
      END IF

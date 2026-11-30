@@ -10,6 +10,7 @@
 
   // CMake: point to the actual project root
   "cmake.sourceDirectory": "${workspaceFolder}",
+  "cmake.configureOnOpen": true,
   "cmake.debugConfig": {
     "cwd": "${workspaceFolder}"
   },
@@ -37,9 +38,12 @@
 
   // These include paths are fine — they work in a normal project folder
   "fortran.linter.includePaths": [
-    "${workspaceFolder}/out/build/debug/mod",
-    "${workspaceFolder}/out/build/release/mod",
-    "${workspaceFolder}/out/build/relwithdebinfo/mod"
+    "${workspaceFolder}/out/build/debug/mod/PGLdll",
+    "${workspaceFolder}/out/build/debug/mod/PGLEOS",
+    "${workspaceFolder}/out/build/release/mod/PGLdll",
+    "${workspaceFolder}/out/build/release/mod/PGLEOS",
+    "${workspaceFolder}/out/build/relwithdebinfo/mod/PGLdll",
+    "${workspaceFolder}/out/build/relwithdebinfo/mod/PGLEOS"
   ],
 
   // fortls configuration file path, relative to the workspace folder

@@ -140,7 +140,7 @@ Subroutine GetEsdCas(NC,idCasPas,iErr) !ID is passed through GlobConst
 	USE BIPs
 	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
 	Integer, Parameter :: listPool=1000
-	Character*222 bipFile,inFile,dumString !,dumString,ParmsTptFile*50 !,bipHbFile*50
+	Character*255 bipFile,inFile,dumString !,dumString,ParmsTptFile*50 !,bipHbFile*50
 	Integer NC,iErr,iErrCode,i,j,ioErr,nDeck,iComplex,nComps
 	Integer iGotIt(NC),idCasPas(NC),idCasa(ndb),GetBIPs,ierCompExact(NC)  ! ndb USEd from EsdMem2ParmsDb(CritParmsDb)
 	DoublePrecision QA(ndb),KCSTA(ndb),eDonEpsK(ndb),eAccEpsK(ndb),bVolA(ndb),eokA(ndb),DHA(ndb)

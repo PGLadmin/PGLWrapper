@@ -9,7 +9,7 @@ cmake_minimum_required(VERSION 3.30)
 # ---------------------------------------------------------
 # Top-level meta-project
 # ---------------------------------------------------------
-project(MDNAproject LANGUAGES Fortran)
+project(PGLWrapper LANGUAGES Fortran)
 
 # ---------------------------------------------------------
 # Global settings (safe defaults)

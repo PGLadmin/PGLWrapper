@@ -18,7 +18,7 @@ subroutine GetPR(NC,iErrGet)
 	USE GlobConst
 	USE PREosParms
 	Implicit NONE !doublePrecision(A-H,K,O-Z)
-	character*88 bipFile
+	character*255 bipFile
 	integer GetBIPs,iErrGet,NC,nComps
 	iErrGet=0
 	etaMax=1-zeroTol

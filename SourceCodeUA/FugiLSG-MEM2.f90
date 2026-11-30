@@ -7,7 +7,8 @@
 	USE BIPs
 	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
 	PARAMETER(ndb=2555)
-	Character*345 bipFile,ParmsTptFile,ParmsHbFile,dumString
+	Character*255 bipFile,ParmsTptFile,ParmsHbFile
+	Character*345 dumString
 	Integer GetBIPs !,LSGindex(9999)
 	Integer idComp(nComps)
 	LOGICAL LOUDER

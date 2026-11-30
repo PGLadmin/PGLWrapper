@@ -13,7 +13,7 @@
 	USE BIPs  !BIPs for physical interactions.
     IMPLICIT DOUBLEPRECISION(A-H,O-Z)
 	PARAMETER(ndb=1555)
-	character bipFile*88
+	character bipFile*255
 	character inFile*251
 	!DIMENSION XC(nComps)
     DIMENSION idComp(*)
@@ -193,7 +193,7 @@
 	USE BIPs
 	implicit doublePrecision(A-H,O-Z)
 
-	character bipFile*88,bipHbFile*88
+	character bipFile*255,bipHbFile*255
 !	character*123 ErrMsg(11)
 
 	!doublePrecision KIJ,KTIJ

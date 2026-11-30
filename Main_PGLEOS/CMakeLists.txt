@@ -6,20 +6,20 @@
 
 set(SRC_UA
     ../SourceCodeUA/0ModuleUAData.f90
-    ../SourceCodeUA/Wertheim23a.f90
     ../SourceCodeUA/FuEsd23a.f90
-    ../SourceCodeUA/FuSpeadmd23a.f90
     ../SourceCodeUA/FuFloryWert2a.f90
-    ../SourceCodeUA/FugiLSG-MEM2.f90
-    ../SourceCodeUA/FugiNRTL.f90
-    ../SourceCodeUA/FugiPr2a.f90
-    ../SourceCodeUA/PGLFugiDefs.f90
     ../SourceCodeUA/FugiPrTc.f90
     ../SourceCodeUA/fugiPRtcWS.f90
     ../SourceCodeUA/fugiPRWS1a.for
+    ../SourceCodeUA/FugiLSG-MEM2.f90
+    ../SourceCodeUA/FugiNRTL.f90
+    ../SourceCodeUA/FugiPr2a.f90
+    ../SourceCodeUA/FuSpeadmd23a.f90
+    ../SourceCodeUA/PGLFugiDefs.f90
     ../SourceCodeUA/MEM2.f90
     ../SourceCodeUA/UaDataTools.f90
     ../SourceCodeUA/UaEosTools.f90
+    ../SourceCodeUA/Wertheim23a.f90
 )
 
 set(SRC_2A
@@ -50,6 +50,14 @@ add_executable(PGLEOS
     ${SRC_2A}
     ${SRC_FS}
 	${SRC_LOCAL}
+)
+
+set(PGLEOS_MODULE_DIR "${CMAKE_BINARY_DIR}/mod/PGLEOS")
+set_target_properties(PGLEOS PROPERTIES
+    Fortran_MODULE_DIRECTORY "${PGLEOS_MODULE_DIR}"
+)
+target_include_directories(PGLEOS PRIVATE
+    "${PGLEOS_MODULE_DIR}"
 )
 
 # --- Intel Fortran flags (Windows) -------------------------------------------

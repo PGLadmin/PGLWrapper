@@ -70,7 +70,7 @@ END MODULE SpeadParms
 	DoublePrecision TcEosDb,PcEosDb,ZcEosDb,acenEosDb,rMwDum,etaFactor,etaRef,rhog_cc,zRefCs
 	DoublePrecision bondVolDb,bondRateDb,dHDonorKcalDb,dHAcceptorKcalDb,screenFactor
 	DoublePrecision vTotCc,etaRefStd,Vij,chiS
-	character*88 bipFile,bipHbFile,ParmsHbFile,ParmsTptFile
+	character*255 bipFile,bipHbFile,ParmsHbFile,ParmsTptFile
 	character*366 dumString
 	character*77 errMsg(0:11)
 	character*77 errMsgPas

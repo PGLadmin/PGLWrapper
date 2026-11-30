@@ -17,7 +17,7 @@
       },
       "environment": {
         "FC": "C:/Program Files (x86)/Intel/oneAPI/compiler/latest/bin/ifx.exe",
-        "INCLUDE": "${sourceDir}/out/build/${presetName}/mod;C:/Program Files (x86)/Intel/oneAPI/compiler/latest/opt/compiler/include;$penv{INCLUDE}",
+        "INCLUDE": "${sourceDir}/out/build/${presetName}/mod/PGLdll;${sourceDir}/out/build/${presetName}/mod/PGLEOS;C:/Program Files (x86)/Intel/oneAPI/compiler/latest/opt/compiler/include;$penv{INCLUDE}",
         "LIB": "C:/Program Files (x86)/Intel/oneAPI/compiler/latest/lib;$penv{LIB}",
         "Description": "$penv{VCToolsInstallDir}bin/Hostx64/x64 is not needed if already in path",
         "PATH": "${sourceDir}/out/build/${presetName}/Main_PGLdll;C:/Program Files (x86)/Intel/oneAPI/compiler/latest/bin/compiler;C:/Program Files (x86)/Intel/oneAPI/compiler/latest/bin;$penv{VCToolsInstallDir}bin/Hostx64/x64;$penv{PATH}"
@@ -59,15 +59,18 @@
   "buildPresets": [
     {
       "name": "debug",
-      "configurePreset": "debug"
+      "configurePreset": "debug",
+      "targets": ["PGLEOS"]
     },
     {
       "name": "relwithdebinfo",
-      "configurePreset": "relwithdebinfo"
+      "configurePreset": "relwithdebinfo",
+      "targets": ["PGLEOS"]
     },
     {
       "name": "release",
-      "configurePreset": "release"
+      "configurePreset": "release",
+      "targets": ["PGLEOS"]
     }
   ]
 }
