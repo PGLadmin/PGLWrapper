@@ -1,4 +1,4 @@
- EOS=          23  ESD2           
+ EOS=         22 NRTLPA         
   NUMBER OF COMPONENTS (0 TO QUIT)   
            2
   ID NOS. OF THE COMPONENTS OR ZEROS FOR LIST  

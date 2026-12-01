@@ -53,8 +53,8 @@
     !print*,'outFile=',TRIM(outFile)
 	LOUD =.FALSE.
 	!LOUD = .TRUE.
-    RELEASE=.FALSE.	!Use FALSE if you want to specify an absolute path to your input dir.
-    !RELEASE=.TRUE.	!Use TRUE for relative path like when your project file is PGLWrapper.
+  RELEASE=.FALSE.	!Use FALSE if you want to specify an absolute path to your input dir.
+  RELEASE=.TRUE.	!Use TRUE for relative path like when your project file is PGLWrapper.
 	PGLInputDir='c:\PGLWrapper\input'
     IF(RELEASE)PGLInputDir=TRIM(masterDir)//'\input'
 	dumpUnit=6
