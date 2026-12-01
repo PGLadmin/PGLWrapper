@@ -102,7 +102,7 @@ End Module
 	! Routines Req'd: LmDifEz(MinPack),Fugi
 	! Programmed by: JRE (9/96)
 	! Revised:  JRE (4/2020) to use CritPure for PGL package
-
+	! THIS ROUTINE IS INTENDED FOR ASSOCIATING COMPOUNDS AFTER 
 	USE GlobConst !NMX, avoNum,RGAS,.. TC,PC,...
 	USE EsdParms  !,KadNm3(nmx),epsA_kB(nmx),epsD_kB(nmx)
 	USE Assoc	  !eDon,eAcc
@@ -112,7 +112,7 @@ End Module
 	Integer NC,IDi,nParms,nData,iFlag,iterOpt,info,iErr !,iAns,iCompReg
 	DoublePrecision qFac,TcCalc,PcCalc,TbCalc,PAADp,cGuess,aceCalc,factor,tol
 	DoublePrecision qShape,rKadNm3,dHkCal_mol,epsA,epsD
-	DoublePrecision	parm(NPMAX),error(22),stderr(3) !,qCorr(0:3),zCorr(0:3)
+	DoublePrecision	parm(NPMAX),error(22),stderr(NPMAX) !,qCorr(0:3),zCorr(0:3)
 	!integer iErr2(NC) ! iErrExactEsd list for each component.
 	LOGICAL LOUDER,append
 	Character*5 upperClass !,ToUpper
@@ -230,14 +230,15 @@ End Module
 	if(iEosOpt==4)write(*,form610)' eDon(K),eAcc(K)=',eDonorKcal_mol(1,1)/RgasCal*1000,eAcceptorKcal_mol(1,1)/RgasCal*1000
 	if(append .and. info < 6)then
 		open(61,file='c:\temp\ESD2assoc.txt',ACCESS='APPEND')
-!		q	EOK(K)	 b(cc)	K10	K11	KadNm3	eDon	eAcc	nDegree	#eDs	#eAs	idCas	Name
+		! q	EOK(K)	 b(cc)	K10	K11	KadNm3	eDon	eAcc	nDegree	#eDs	#eAs	idCas	Name
 		write(61,'(i6,a,f7.4,a,f8.2,a,f8.3,a,f8.3,a,f8.3,a,f8.5,a,f8.0,a,f8.0,a,3(i3,a),i10,a,a)')ID(1),tabChar,q(1),tabChar,eokP(1),tabChar,VX(1),tabChar,ESD2_K10(1),tabChar,ESD2_K11(1),tabChar,KadNm3(1),tabChar,eDonorKcal_mol(1,1)/RgasCal*1000,tabChar,eAcceptorKcal_mol(1,1)/RgasCal*1000,tabChar,nDegree(1,1),tabChar,nAcceptors(1,1),tabChar,nDonors(1,1),tabChar,idCas(1),tabChar,NAME(1)
 		close(61)
 		open(62,file='c:\temp\ESD2assocDevs.txt',ACCESS='APPEND')
 		write(62,'(i6,22f9.2)')ID(1),error(1:nData)
 		close(62)
+		PAUSE 'Success! Check c:\temp\ESD2assoc.txt for output'
 	else
-		if(LOUDER)pause 'check errors'
+		pause 'check errors'
 	endif
 	return
 	end

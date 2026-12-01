@@ -12,20 +12,16 @@
 	USE BIPs
 	USE EsdParms
 	USE Assoc !to display assoc parms
-	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
-
-	CHARACTER($MAXPATH)  CURDIR !TO DETERMINE WHERE TO LOOK FOR PARM FILES ETC.
+	IMPLICIT DoublePrecision(A-H,K,O-Z)
+	Integer QueryNparMix,iStat,iChange,iChange2,iErr,i,j,NC,initial,iErrStart,iErrBip,iQuit,isZiter,nParms,iErrCode
+	DoublePrecision etaL,etaV,ZL,ZV,bip12,bip21
+	DoublePrecision ZFEED(NMX),S(NMX),BIPTMP(NMX)
 	CHARACTER*1 ANSWER
 	CHARACTER*2 calcType
 	CHARACTER*77 errMsgPas
-	CHARACTER*251 outFile
-    LOGICAL RELEASE
-	!CHARACTER*15 EosName(nEOSs) ! moved to GlobConst
-
-	DIMENSION BIPTMP(NMX)
-	DIMENSION ZFEED(NMX),S(NMX)
-    !INTEGER ier(12) !,idCas(NMX)
-	Integer QueryNparMix
+	CHARACTER*255 outFile,CURDIR
+	LOGICAL RELEASE
+	!INTEGER ier(12) !,idCas(NMX)
 	COMMON/CrOpt/calcType
 	COMMON/eta/etaL,etaV,ZL,ZV
 	COMMON/FEED/ZFEED
@@ -57,7 +53,7 @@
     !print*,'outFile=',TRIM(outFile)
 	LOUD =.FALSE.
 	!LOUD = .TRUE.
-    RELEASE=.FALSE.	!Use FALSE if you want to specify an absolute path to your input dir. 
+    RELEASE=.FALSE.	!Use FALSE if you want to specify an absolute path to your input dir.
     !RELEASE=.TRUE.	!Use TRUE for relative path like when your project file is PGLWrapper.
 	PGLInputDir='c:\PGLWrapper\input'
     IF(RELEASE)PGLInputDir=TRIM(masterDir)//'\input'
@@ -291,8 +287,8 @@
 		IF(calcType=='PS'.OR.calcType=='ps')CALL PSITER(NC,iErrCode)
 		IF(calcType=='PT'.OR.calcType=='pt')CALL PropTable(NC,iErrCode)
 		IF(calcType=='PX'.OR.calcType=='px')CALL PXYT(NC)
-		!IF(calcType=='RD'.OR.calcType=='rd')CALL RegDbEsd(NC)
-		!IF(calcType=='RP'.OR.calcType=='rp')CALL RegPureEsd2(NC)
+		IF(calcType=='RD'.OR.calcType=='rd')CALL RegDbEsd(NC)
+		IF(calcType=='RP'.OR.calcType=='rp')CALL RegPureEsd2(NC)
 		IF(calcType=='RS'.OR.calcType=='rs')CALL RegSpeadIo(NC)
 		IF(calcType=='RX'.OR.calcType=='rx')CALL RegXaXdIo(NC)
 		IF(calcType=='SC'.OR.calcType=='sc')CALL SCFITER(NC)

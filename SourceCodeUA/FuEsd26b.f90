@@ -462,7 +462,7 @@ SUBROUTINE BuildEsd2Corr(iErrCode)
 	return
 end SUBROUTINE DevalPsatCorr
 
-SUBROUTINE BuildEsd2Db(iErrCode)
+SUBROUTINE BuildEsd2Db(iErrCode) !JRE: This is the RD option.
 	!C  PROGRAMMED BY:  JRE 2026
 	!C  Builds THE ParmsEsd2Mem2.
     !C      Includes IndexEsd(idDippr)= "line where idDippr was found" (linked list)
@@ -479,16 +479,17 @@ SUBROUTINE BuildEsd2Db(iErrCode)
 	USE VpDb
 	!USE EsdMem2ParmsDb
 	IMPLICIT DoublePrecision(A-H,O-Z)
-	parameter(nParms=2)
+	Integer, Parameter :: nParms=2
+	Integer i,IDi,nPts,iErrCode
 	!Character*251 inFile,dumString
-	DoublePrecision	pDev(9999),ESD2parms(3),stdErr(3) ! Allocate the optional third parameter as well.
+	DoublePrecision	pDev(9999),ESD2parms(3) !,stdErr(3) ! Allocate the optional third parameter as well.
 	!Integer idTemp(nmx)
     LOGICAL LOUDER !,bEsd1
 	Character*5 classLocal,upperClass	!,ToUpper
 	EXTERNAL DevalPsatComp
     LOUDER=LOUD
     !LOUDER=.TRUE.
-
+	iErrCode=0
 	factor=1.d-1
 	tol=1.d-0
 	open(61,file='c:\temp\ESD2out.txt')
@@ -511,7 +512,7 @@ SUBROUTINE BuildEsd2Db(iErrCode)
 		PAAD=SUM( ABS(Pdev(1:nPts)) )/nPts
 		!write(61,form7123)' ID,nPts,ESD2parms:',IDi,nPts,ESD2parms,PAAD  **** Written in Deval... ****
 	enddo
-	close(61)
+	close(61) ! 61 is written in DevalPsatComp 
 	return
 END	SUBROUTINE BuildEsd2Db
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -613,8 +614,8 @@ Subroutine GetEsdCas(NC,idCasPas,iErr) !ID is USEd in GlobConst
 	Integer NC,iErr,iErrCode,i,j,ioErr,nDeck,iComplex,nComps
 	Integer iGotIt(NC),idCasPas(NC),idCasa(ndb),GetBIPs,ierCompExact(NC)  ! ndb USEd from EsdMem2ParmsDb(CritParmsDb)
 	DoublePrecision QA(ndb),KCSTA(ndb),eDonEpsK(ndb),eAccEpsK(ndb),bVolA(ndb),eokA(ndb),DHA(ndb)
-	Integer IDA(ndb),NDSA(ndb),NASA(ndb),NDA(ndb)
-	DoublePrecision CAi,iErrExact,iErrCrit
+	Integer IDA(ndb),NDSA(ndb),NASA(ndb),NDA(ndb),iErrExact,iErrCrit
+	DoublePrecision CAi
 	!doublePrecision bondRate(nmx,maxTypes)
 	!iErr=1 !Parms missing and iErrExact.ne.0 for at least one component
 	LOGICAL LOUDER
@@ -880,7 +881,7 @@ subroutine ExactEsd(NC,vx,c,q,eokP,iErr,ierComp)
 	!  for Zc, Bc, and Yc vs. qShape
 	!  Ref:  Elliott and Lira, Introductory Chemical Engineering Thermo, p564 (1999), also wikipedia.
 	!parameter (nmx=55)
-	DoublePrecision k1,k2,Zm,cqFactor,Wci,cShape,RooTCinv,qShape,RootQinv,ZcTmp,atemp,quadB,sqArg,Bc,Yc,rlnY1
+	DoublePrecision k1,k2,Zm,cqFactor,Wci,cShape,qShape,RootQinv,ZcTmp,atemp,quadB,sqArg,Bc,Yc,rlnY1
 	DoublePrecision vx(nmx),c(nmx),q(nmx),eokP(nmx)
 	Integer NC,iErr,i,isAssoc,isHelium,isH2
 	Integer ierComp(NC) !,ID(nmx)
@@ -1680,10 +1681,8 @@ end subroutine BuildEsd2qzCorr
 	aAtt= -B1*YQVM/K1YVM*DLOG(1+K1YVM*rho)
 	aRes=aRep+aAtt+aAssoc+aPolar !-DLOG(Z) !don't subtract log(z) for aRes(T,V). Important for EAR.
 	if(isZiter==1)goto 86 ! don't need the rest if isZiter.
- 	DO I=1,NC
-	   YQVI(I)=0.D0
-	   CVI(I)=0.D0
-	enddo
+	YQVi(1:NC)=0
+	CVi(1:NC)=0
 	BdYb_dB=0
 	BdYbq_dB=0
 	DO I=1,NC
