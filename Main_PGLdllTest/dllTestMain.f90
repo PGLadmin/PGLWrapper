@@ -1,9 +1,9 @@
 PROGRAM DLLTestMain
 ! MAIN PROGRAM FOR CALLING PGLDLL.DLL. This is untested code using iso_c_binding
-    USE GlobConst
     use iso_c_binding
     character(255) errMsg
     character*255 tag, value,hello !, local
+    character(255) masterDir
     integer i1, cnt, clen, status, nbsl
     character arg*100,cmd*100
 ! For path debugging
@@ -65,7 +65,6 @@ END INTERFACE
             nbsl=nbsl+1
             if (nbsl.eq.2) then
                 MasterDir=cmd(1:i1-1)
-                PGLInputDir=trim(masterDir)//'\input'
             exit
             end if
         end if
@@ -73,7 +72,6 @@ END INTERFACE
 ! Above code is for running from command line. For debugging&testing in VS Studio:
 !    MasterDir='c:\PGLWrapper'
     MasterDir='.'
-    PGLInputDir=trim(MasterDir)//'\input'
     iErr=iSetMasterDir(MasterDir) !Copy the location of MasterDir into the DLL GlobConst.
     !tag='LOCATION'
     !value='c:\PGLWrapper|'

@@ -16,7 +16,7 @@
 			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
-		<Configuration Name="Debug|x64" UseCompiler="ifxCompiler" BuildLogFile="$(IntDir)\BuildLogPGLEOS.htm">
+		<Configuration Name="Debug|x64" UseCompiler="ifxCompiler">
 			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" DebugInformationFormat="debugEnabled" Optimization="optimizeDisabled" WarnInterfaces="true" Traceback="true" BoundsCheck="true" StackFrameCheck="true" RuntimeLibrary="rtMultiThreadedDebugDLL"/>
 			<Tool Name="VFLinkerTool" AdditionalOptions="/ignore:4217" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" GenerateDebugInformation="true" SubSystem="subSystemConsole"/>
 			<Tool Name="VFResourceCompilerTool"/>
@@ -38,7 +38,7 @@
 			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
-		<Configuration Name="Release|x64" UseCompiler="ifxCompiler" BuildLogFile="$(IntDir)\BuildLogPGLEOS.htm">
+		<Configuration Name="Release|x64" UseCompiler="ifxCompiler">
 			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" RuntimeLibrary="rtMultiThreadedDLL"/>
 			<Tool Name="VFLinkerTool" AdditionalOptions="/ignore:4217" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" SubSystem="subSystemConsole"/>
 			<Tool Name="VFResourceCompilerTool"/>
@@ -54,10 +54,15 @@
 		<Filter Name="Header Files" Filter="fi;fd;h;inc"/>
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe"/>
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
-			<File RelativePath="FlashSubs\CR2e.f90"/>
-			<File RelativePath="FlashSubs\Flashsubs1b.f90"/>
-			<File RelativePath="SourceCodeUA\FuEsd23a.f90"/>
-			<File RelativePath="SourceCodeUA\\FuFloryWert2a.f90"/>
+			<File RelativePath="SourceCodeUA\0ModuleUAData.f90">
+			</File>
+			<File RelativePath=".\FlashSubs\CR2g.f90"/>
+			<File RelativePath=".\SourceCodeUA\Esd2PolarFit.f90"/>
+			<File RelativePath="FlashSubs\Flashsubs1b.f90">
+			</File>
+			<File RelativePath=".\SourceCodeUA\FuEsd26b.f90"/>
+			<File RelativePath="SourceCodeUA\FuFloryWert2a.f90">
+			</File>
 			<File RelativePath="SourceCodeUA\FugiLSG-MEM2.F90"/>
 			<File RelativePath="SourceCodeUA\FugiNRTL.F90"/>
 			<File RelativePath="SourceCodeUA\FugiPr2a.F90"/>
@@ -65,13 +70,13 @@
 			<File RelativePath="SourceCodeUA\fugiPRtcWS.F90"/>
 			<File RelativePath="SourceCodeUA\fugiPRWS1a.for"/>
 			<File RelativePath="SourceCodeUA\FuSpeadmd23a.f90"/>
-			<File RelativePath="MINPACK\LmdifEzCov2.for"/>
+			<File RelativePath="MINPACK\LmdifEzCov2.for">
+			</File>
 			<File RelativePath="Main_PGLEOS\MainMenu2d.f90"/>
 			<File RelativePath="SourceCodeUA\MEM2.f90"/>
 			<File RelativePath="Main_PGLEOS\MenuItems2c.f90"/>
 			<File RelativePath="MINPACK\MinTools.for"/>
-			<File RelativePath="SourceCodeUA\0ModuleUAData.f90">
-			</File>
+			<File RelativePath=".\SourceCodeUA\OLSmod.f90"/>
 			<File RelativePath="SourceCode2a\PcSaftEosGross.f90"/>
 			<File RelativePath="SourceCodeUA\PGLFugiDefs.F90"/>
 			<File RelativePath="SourceCode2a\PrLorraine.f90"/>

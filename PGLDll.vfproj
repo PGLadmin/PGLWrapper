@@ -16,7 +16,7 @@
 			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
-		<Configuration Name="Debug|x64" UseCompiler="ifxCompiler" BuildLogFile="$(IntDir)\BuildLogDll.htm" ConfigurationType="typeDynamicLibrary">
+		<Configuration Name="Debug|x64" UseCompiler="ifxCompiler" ConfigurationType="typeDynamicLibrary">
 			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" DebugInformationFormat="debugEnabled" Optimization="optimizeDisabled" WarnInterfaces="true" Traceback="true" BoundsCheck="true" StackFrameCheck="true" RuntimeLibrary="rtMultiThreadedDebugDLL"/>
 			<Tool Name="VFLinkerTool" AdditionalOptions="/ignore:4217&#xA;" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" GenerateDebugInformation="true" SubSystem="subSystemWindows" LinkDLL="true"/>
 			<Tool Name="VFResourceCompilerTool"/>
@@ -24,7 +24,6 @@
 			<Tool Name="VFCustomBuildTool"/>
 			<Tool Name="VFPreLinkEventTool"/>
 			<Tool Name="VFPreBuildEventTool"/>
-			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
 		<Configuration Name="Release|Win32" UseCompiler="ifortCompiler" ConfigurationType="typeDynamicLibrary">
@@ -38,15 +37,14 @@
 			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
-		<Configuration Name="Release|x64" UseCompiler="ifxCompiler" BuildLogFile="$(IntDir)\BuildLogDll.htm" ConfigurationType="typeDynamicLibrary">
+		<Configuration Name="Release|x64" UseCompiler="ifxCompiler" ConfigurationType="typeDynamicLibrary">
 			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" RuntimeLibrary="rtMultiThreadedDLL"/>
-			<Tool Name="VFLinkerTool" AdditionalOptions="/ignore:4217&#xA;" SuppressStartupBanner="true" SubSystem="subSystemWindows" LinkDLL="true"/>
+			<Tool Name="VFLinkerTool" SuppressStartupBanner="true" SubSystem="subSystemWindows" LinkDLL="true"/>
 			<Tool Name="VFResourceCompilerTool"/>
 			<Tool Name="VFMidlTool" SuppressStartupBanner="true" TargetEnvironment="midlTargetAMD64"/>
 			<Tool Name="VFCustomBuildTool"/>
 			<Tool Name="VFPreLinkEventTool"/>
 			<Tool Name="VFPreBuildEventTool"/>
-			<Tool Name="VFPostBuildEventTool"/>
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
 	</Configurations>
@@ -54,7 +52,11 @@
 		<Filter Name="Header Files" Filter="fi;fd"/>
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe"/>
 		<Filter Name="Source Files" Filter="f90;for;f;fpp;ftn;def;odl;idl">
-			<File RelativePath="SourceCodeUA\FuEsd23a.f90"/>
+			<File RelativePath="SourceCodeUA\0ModuleUAData.f90"/>
+			<File RelativePath="FlashSubs\CR2g.f90"/>
+			<File RelativePath="SourceCodeUA\Esd2PolarFit.f90"/>
+			<File RelativePath="FlashSubs\Flashsubs1b.f90"/>
+			<File RelativePath="SourceCodeUA\FuEsd26b.f90"/>
 			<File RelativePath="SourceCodeUA\FugiLSG-MEM2.F90"/>
 			<File RelativePath="SourceCodeUA\FugiNRTL.F90"/>
 			<File RelativePath="SourceCodeUA\FugiPr2a.F90"/>
@@ -62,13 +64,17 @@
 			<File RelativePath="SourceCodeUA\fugiPRtcWS.F90"/>
 			<File RelativePath="SourceCodeUA\fugiPRWS1a.for"/>
 			<File RelativePath="SourceCodeUA\FuSpeadmd23a.f90"/>
+			<File RelativePath="MINPACK\LmdifEzCov2.for"/>
 			<File RelativePath="SourceCodeUA\MEM2.f90"/>
-			<File RelativePath="SourceCodeUA\0ModuleUAData.f90"/>
+			<File RelativePath="MINPACK\MinTools.for"/>
+			<File RelativePath="SourceCodeUA\OLSmod.f90"/>
 			<File RelativePath="SourceCode2a\PcSaftEosGross.f90"/>
 			<File RelativePath="SourceCodeUA\PGLDLL.f90"/>
 			<File RelativePath="SourceCodeUA\PGLFugiDefs.F90"/>
-			<File RelativePath="Main_PGLdll\PGLWrapper.F90"/>
-			<File RelativePath="SourceCode2a\PrLorraine.f90"/>
+			<File RelativePath=".\Main_PGLdll\PGLWrapper.f90">
+			</File>
+			<File RelativePath="SourceCode2a\PrLorraine.f90">
+			</File>
 			<File RelativePath="SourceCodeUA\UaDataTools.F90"/>
 			<File RelativePath="SourceCodeUA\UaEosTools.f90"/>
 			<File RelativePath="SourceCodeUA\Wertheim23a.f90"/>
