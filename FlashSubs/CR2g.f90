@@ -250,9 +250,9 @@ End Module
 	USE GlobConst !NMX, avoNum,RGAS,.. TC,PC,...
 	USE EsdParms
 	USE Assoc
-	IMPLICIT DoublePrecision(A-H,K,O-Z)
+	IMPLICIT NONE !DoublePrecision(A-H,K,O-Z)
 	Integer nData,nParms,IFLAG,NC,isZiter,iErrCode,nPtsVp,iErrVp,iDev,i,ierCodePsat
-	DoublePrecision PARM(nParms),ERROR(22),x(NMX),Pvp(22),Tvp(22),chemPot(NMX) !,y(NMX),ierBp(12)
+	DoublePrecision PARM(nParms),ERROR(22),x(NMX),Pvp(22),Tvp(22),chemPoPure !,y(NMX),ierBp(12)
 	DoublePrecision ABC,qFac,TC_Pure,PC_Pure,ZC_Pure,VC_Pure,acen_pure,TbCalc,toll
 	DoublePrecision pSatCalc,rhoLiq,rhoVap,uSatL,uSatV,PAADp,pMadP,TCi,PCi
 	IF(IFLAG.NE.0)ABC=123	!this is here so no warning for not using iflag
@@ -294,7 +294,7 @@ End Module
 		if(iErrVp < 11)then
 			do i=1,nPtsVp
 				iDev=2+i
-				call PsatEar(Tvp(i),pSatCalc,chemPot,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
+				call PsatEar(Tvp(i),pSatCalc,chemPoPure,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
 				if(ierCodePsat > 10)cycle
 				error(iDev)=( pSatCalc-Pvp(i))/Pvp(i)*100
 			enddo
@@ -500,8 +500,8 @@ End Module
 	DoublePrecision :: P, PCALC, PERR, PERRI, PSAT7, RHOL, TK
 	DoublePrecision :: TMAX, TMIN, TR, ZL, ZV
 	INTEGER LIQ,NdATA,iFlag,NC,nParms,iter
-	Integer ier(12)
-	DoublePrecision PARM(*),ERROR(nData),fugc(NMX),x(NMX),y(NMX),ierBp(12)
+	Integer ier(12),ierBp(12)
+	DoublePrecision PARM(*),ERROR(nData),fugc(NMX),x(NMX),y(NMX)
 	!DoublePrecision VPA,VPB,VPC,VPD,VPE,TMINVP,TMAXVP,AAPERR,RHOERR,objfun
 	!DoublePrecision rKadStar, dHkJ_mol, iDenOpt
 	!DoublePrecision SG,rLDA,rLDB,rLDC,rLDD,TminLD,TmaxLD
@@ -1321,7 +1321,7 @@ End Module
 	USE EsdParms
 	USE ExpData
 	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
-	Integer :: ier(12),LIQ,nData,IFLAG, NPARMS
+	Integer :: ier(12),ierBp(12),LIQ,nData,IFLAG, NPARMS
 	Integer :: I, INIT, IPTS, IT, ITEMPMAX, ITER, ITMAX, NC
 	DoublePrecision :: ABC, ALITTLE, ALPHAC, ALPHAP, ALPHAPP
 	DoublePrecision :: BCTEST, BIGBC, BIGXC, BQ, D2BDETA2
@@ -1330,7 +1330,7 @@ End Module
 	DoublePrecision :: P, PCALC, PERR, PERRI, PSAT7, RHOL, ROOTC
 	DoublePrecision :: SQARG, SQARG2, TK, TMAX, TMIN, TR, VOIDFRAC
 	DoublePrecision :: XAC, YC, ZASSOC, ZCI, ZCIOLD, ZCOLD, ZL, ZV
-	DoublePrecision PARM(*),ERROR(nData),fugc(NMX),x(NMX),y(NMX),ierBp(12)
+	DoublePrecision PARM(*),ERROR(nData),fugc(NMX),x(NMX),y(NMX)
 	IF(TMAXVP/TC(1) < 0.8)WRITE(66,*)'Warning TMAX<0.8Tc is TOO LOW'
 	IF(TMINVP/TC(1) > 0.6)WRITE(66,*)'Warning TMIN>0.6Tc is TOO HIGH'
 	IF(IFLAG.NE.0)ABC=123	 !this is here so no warning for not using iflag
@@ -2180,11 +2180,11 @@ End Module
 !C	There is no input variables, Output variables are TC, PC, ZC and VC 					  C
 !C																							  C
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-          !call CritPure(NC,isZiter,toll,TC_Pure,VC_PURE,PC_Pure,ZC_Pure,Acen_pure,iErrCode)
+         !call CritPure(NC,isZiter,toll,TC_Pure,VC_PURE,PC_Pure,ZC_Pure,Acen_pure,TbCalc,iErrCode)
 	SUBROUTINE CritPure(NC,isZiter,toll,TC_Pure,VC_Pure,PC_Pure,ZC_Pure,Acen_pure,TbCalc,iErrCode)
 	USE GlobConst
 	USE BIPs
-  IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
+	IMPLICIT DOUBLEPRECISION(A-H,K,O-Z)
 	Integer, parameter :: N=2
 	Integer :: IERRCODE, ISZITER, NC,ierCodePsat
 	DoublePrecision :: PC_PURE, TBCALC, TC_PURE, TOLL, VC_PURE
@@ -2196,7 +2196,7 @@ End Module
 	DoublePrecision :: RHO, RHOBEST, RHOG_CC, RHOHI, RHOLIQ, RHOLO
 	DoublePrecision :: RHOOLD, RHOVAP, RMS, RMSBEST, STEPLIMIT
 	DoublePrecision :: STEPT, STEPV, T7, TBEST, TKELVIN, TOLD, TWO
-	DoublePrecision :: URES, USATL, USATV, VCEXP, VTOTCC, Z, ZBASE
+	DoublePrecision :: URES, USATL, USATV, VCEXP, VTOTCC, Z, ZBASE,chemPoPure
 	DoublePrecision :: ZCPURE, ZHI, ZLO,d2P_dV2,d3P_dV3,dFug_dn_num,dFug_dn
 	DoublePrecision gmol(NMX),xFrac(NMX),FUGC(NMX),VC(NMX) !,ier(11)
 	!DIMENSION GJ_Jac(2,2),B_GJ(2,1)
@@ -2204,10 +2204,6 @@ End Module
 	doubleprecision mShape(NMX),Acen_pure
 	character*200 ErrMsg(22) !,outfile*100
 	LOGICAL LOUDER
-	!COMMON/ETA2/ETA
-	!COMMON/BIPs_SPEAD/aBipAD,aBipDA
-	!COMMON/BIPs/KIJ,KTIJ,HIJ,HTIJ,xsTau,xsTauT,xsAlpha	 !warning: dim of aBip should be maxTypes, not nmx.
-	!COMMON/TptParms/zRefCoeff(NMX,5),a1Coeff(NMX,5),a2Coeff(NMX,5),vMolecNm3(NMX),tKmin(NMX),rMw(NMX),nTptCoeffs
 	COMMON/Derv1/DFUG_DN_NUM(NMX,NMX),dP_dV,d2P_dV2,d3P_dV3,iFlagAssoc
 	COMMON/fugCR/PMpa,dFUG_dN(NMX,NMX),dP_dN(NMX)
 	!COMMON/Assoc/eHbKcal_mol(nmx,maxTypes),eDonorKcal_mol(nmx,maxTypes),eAcceptorKcal_mol(nmx,maxTypes),bondVolNm3T(nmx,maxTypes),nDegree(nmx,maxTypes),nDonors(nmx,maxTypes),nAcceptors(nmx,maxTypes),idType(nmx,maxTypes),localType(maxTypesGlobal),idLocalType(maxTypes),nTypes(NMX),nTypesTot
@@ -2464,7 +2460,7 @@ End Module
 	if(LOUDER)write(*,'(3(a,f7.3),a,I8)')' Tc=',TC_PURE,'      Pc=',PC_PURE,'     etaC=',etaC_PURE,' ID=',ID(1)
     if(LOUDER.and.initCall)print*,'CP done. Calling Psat for acen.'
 	T7=0.7D0*tBest
-	call PsatEar(T7,pSat7,FUGC,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
+	call PsatEar(T7,pSat7,chemPoPure,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
 	acen_pure=86  !NOTE: acen() is a vector member of GlobConst
 	TbCalc=8686
 	if(pSat7/Pc_Pure < zeroTol .or. ierCodePsat>9)then
@@ -2473,7 +2469,7 @@ End Module
 		return
 	endif
 	acen_pure= -log10(pSat7/Pc_Pure) - 1
-	call PsatEar(Tb(1),pTb,FUGC,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
+	call PsatEar(Tb(1),pTb,chemPoPure,rhoLiq,rhoVap,uSatL,uSatV,ierCodePsat)
 	! ln(Psat/pTb)=A*(1/T-1/Tb); A=ln(pSat7/pTb)/(1/T7-1/Tb); ln(pSat)=ln(pTb)+A*(1/T-1/Tb)=>ln(0.101325/pTb)/A+1/Tb=1/TbCalc
 	if(pSat7/pTb < zeroTol .or. pTb<zeroTol .or. ierCodePsat>9)then
 		iErrCode=15

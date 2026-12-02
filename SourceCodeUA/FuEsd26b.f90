@@ -358,8 +358,9 @@ SUBROUTINE BuildEsd2Corr(iErrCode)
 	USE VpDb
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	!Character*251 inFile !,dumString
-	DoublePrecision	pDev(9999),pDevComp(22),chemPot(nmx),ESD2parms(4)!,mShapeLocal,eokLocal,bVolLocal
-	Dimension PvpDippr(9999),TvpDippr(9999),IDvpDippr(9999)
+	DoublePrecision	pDev(9999),pDevComp(22),ESD2parms(4),PvpDippr(9999),TvpDippr(9999)!,mShapeLocal,eokLocal,bVolLocal
+	DoublePrecision chemPot	!this is scalar in PsatEar
+    Integer IDvpDippr(9999)
     LOGICAL LOUDER !,bEsd1
 	Character*255 errMsg(22)
 	errMsg(11)='DevalPsatCorr: BuildEsd2Corr returned error.'
@@ -534,8 +535,8 @@ SUBROUTINE DevalPsatComp(nPts,nParms,ESD2parms,Pdev,iFlag)
 	USE VpDb
 	IMPLICIT DoublePrecision(A-H,O-Z)
 	!Character*251 inFile !,dumString
-	DoublePrecision	pDev(22),chemPot(nmx),ESD2parms(nParms)!,mShapeLocal,eokLocal,bVolLocal
-	Dimension Pvp(22),Tvp(22) !,IDvpDippr(9999)
+	DoublePrecision	pDev(22),Pvp(22),Tvp(22),ESD2parms(nParms)!,mShapeLocal,eokLocal,bVolLocal
+	DoublePrecision chemPot !,IDvpDippr(9999)
     LOGICAL LOUDER !,bEsd1
 	!Character*255 errMsg(22)
 	!errMsg(11)='DevalPsatDb: BuildEsd2Corr returned error.'
