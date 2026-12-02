@@ -1,6 +1,6 @@
 *Debug/
 *Release/
-/Output/
+/Output/*.txt
 *.i90
 *.obj
 *.suo
@@ -11,5 +11,9 @@
 *_genmod.smod
 scan-output*
 PGLDll.dll
-out/
+PGLDll.sln
+PGLEos.sln
+GAMMAPA.sln
+/Input/PGLDLLDebug.txt
+/out/
 .vs/

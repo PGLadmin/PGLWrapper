@@ -53,14 +53,6 @@ add_executable(PGLEOS
 	${SRC_LOCAL}
 )
 
-set(PGLEOS_MODULE_DIR "${CMAKE_BINARY_DIR}/mod/PGLEOS")
-set_target_properties(PGLEOS PROPERTIES
-    Fortran_MODULE_DIRECTORY "${PGLEOS_MODULE_DIR}"
-)
-target_include_directories(PGLEOS PRIVATE
-    "${PGLEOS_MODULE_DIR}"
-)
-
 # --- Intel Fortran flags (Windows) -------------------------------------------
 
 if(CMAKE_Fortran_COMPILER_ID MATCHES "Intel|IntelLLVM")
