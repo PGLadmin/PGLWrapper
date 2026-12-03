@@ -15,5 +15,6 @@ PGLDll.sln
 PGLEos.sln
 GAMMAPA.sln
 /Input/PGLDLLDebug.txt
+fortls_sources.txt
 /out/
 .vs/
