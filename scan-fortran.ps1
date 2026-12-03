@@ -26,13 +26,47 @@ $OutputFile = Join-Path $PSScriptRoot "scan-output_$timestamp.txt"
 	Write-Output "Scanning Fortran sources under $Root"
     ""
 
-    # File search pattern
-    $patterns = @("*.f90","*.for","*.f")
-    $notpatterns = @("build","*genmod.f90")
+# File search pattern
+    $patterns        = @("*.f90", "*.for", "*.f")
+    $skipFolders     = @("out", "x64",".git",".vs",".vscode","Input","Output","Python","tests")
+    $excludeFileMasks = @("*genmod.f90","*.txt")
 
-    # Helper to get files (handles spaces and long paths)
-    $files = Get-ChildItem -Path $Root -Recurse -File -Include $patterns -ErrorAction SilentlyContinue | Where-Object FullName -notmatch build
+# Helper to get files (handles spaces and long paths, while skipping excluded folders)
+    $dirsToVisit = [System.Collections.Generic.Queue[string]]::new()
+    $dirsToVisit.Enqueue((Resolve-Path -LiteralPath $Root).Path)
 
+    $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+
+    while ($dirsToVisit.Count -gt 0) {
+      $currentDir = $dirsToVisit.Dequeue()
+
+    # Queue subdirectories unless their folder name matches $skipFolders
+      $subDirs = Get-ChildItem -LiteralPath $currentDir -Directory -ErrorAction SilentlyContinue
+      foreach ($dir in $subDirs) {
+        $isSkippedDir = $false
+        foreach ($skip in $skipFolders) {
+            if ($dir.Name -like $skip) {
+                $isSkippedDir = $true
+                break
+            }
+        }
+        if (-not $isSkippedDir) {
+            $dirsToVisit.Enqueue($dir.FullName)
+        }
+      }
+
+    # Collect matching files in the current directory, excluding *genmod.f90
+      $matchedFiles = Get-ChildItem -LiteralPath $currentDir -File -Include $patterns -ErrorAction SilentlyContinue |
+      Where-Object {
+        $fileName = $_.Name
+        -not ($excludeFileMasks | Where-Object { $fileName -like $_ })
+      }
+
+      foreach ($file in $matchedFiles) {
+        $files.Add($file)
+      }
+    }
+	
     if (-not $files) {
         Write-Host "No Fortran files found under $Root" -ForegroundColor Red
 		Write-Output "No Fortran files found under $Root"

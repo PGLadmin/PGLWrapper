@@ -9,6 +9,7 @@ This internal guide ensures collaborators can reliably configure, build, and deb
     1.1 Visual Studio 2022 Installation and Configuration<br>
     1.2 Required Workload<br>
     1.3 Required Individual Components<br>
+    1.4 Configuration
 
 [2. Intel oneAPI Requirements](#2-intel-oneapi-requirements)
 

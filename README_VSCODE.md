@@ -430,6 +430,12 @@ By default, pressing TAB during a command typing will suggest autocomplete with 
 
 When viewing code, right-clicking on a subroutine call or variable will provide a link to the definition, even if in a different file. The back arrow in the top menu bar will then return you to the previous cursor location.
 
+### Integration with Git
+
+When viewing the file listings, the letter at the right of the panel shows if items are unmodified, etc. and hovering shows more details. The left toolbar includes a 'Git' button that opens a panel to show the history in the lower window and a summary of changes in the upper window.
+
+Clicking an item with changes shows the 'diff' in the file window and provides a popup to 'undo' the changes in hunks.
+
 ### VS Code Whitespace Settings for Coding
 
 White spaces at the end of lines create confusion in revision control because if the amount of white space changes the line is marked as 'changed'. Also, files should end with a new line. These settings are preconfigured in the .vscode/settings.json.
@@ -508,6 +514,6 @@ The result should point to `...\Intel\oneAPI\compiler\...\bin\ifx.exe`. If Intel
 
 
 ### Git not working
-Git should be in the environment used to launch VS Code. If 'where git' does not find git in the command window used to launch VS Code, then you can either add Git to your path, or you can open the VS Code settings (Cntl + ,). Search in the 'user settings for 'git.path' and insert the path. Close and reopen VS Code.
+Git should be in the environment used to launch VS Code. If 'where git' does not find git in the command window used to launch VS Code, then you can either add Git to your path, or you can open the VS Code settings (Cntl + ,). Search in the user settings for 'git.path' and insert the path. Close and reopen VS Code.
 
 [Return to TOC](#table-of-contents)
