@@ -70,8 +70,7 @@ MODULE GlobConst
 	data form7103,form7113,form7123,form7133/'(a,10f10.4)','(a,i8,9f9.4)','(a,2i8,9f9.4)','(a,3i8,7f6.3)'/
 	!LOUD = .TRUE.		  !!!!!!!!!!!!!!! YOU CAN'T SET VARIABLES IN A MODULE, ONLY PARAMETERS AND DATA !!!!!!!!!!!!!
 	!LOUD = .FALSE.
-    !Need to expose for linking in PGLDLLTest.exe. Edit line to disable (e.g. add space before $) to compile in VS Code for PGLEOS.exe
-    !DEC $ ATTRIBUTES DLLEXPORT :: masterDir,PGLinputDir
+    !DEC$ ATTRIBUTES DLLEXPORT :: masterDir,PGLinputDir
 contains
 	integer function SetNewEos(newEosOpt)
 	!returns 0 if no error.
