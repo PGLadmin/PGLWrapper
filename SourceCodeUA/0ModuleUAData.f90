@@ -47,7 +47,8 @@ MODULE GlobConst
 	DoublePrecision vLiq(nmx)		!liquid molar volume in cm3/mol
 	DoublePrecision tKmin(nmx)		!model's minimum recommended temperature, especially for P^vp. Only warning. e.g., SLE OK.
 	DoublePrecision CpRes_R, CvRes_R, cmprsblty !cmprsblty=(dP/dRho)T*(1/RT)	= Z+rho*dZ/dRho
-	character*255 masterDir,PGLinputDir,dumpFile,errMsgPass
+	character*255 masterDir,PGLinputDir,errMsgPass
+    character(len=255) :: dumpFile = 'NUL'
 	character*30 NAME(nmx)
 	character*5 class(nmx) ! Allowed: norml,heavy,polar,assoc,Asso+,gases,siloa,salty,ormet,metal,inorg (cf. PGL6edClasses.xls)
     Logical, SAVE :: LOUD,CheckDLL,isTDE   !LOUD=.TRUE. means writing debug info. CheckDLL=.TRUE. means direct debug info to DebugDLL.txt; isTDE means the call is coming from TDE

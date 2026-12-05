@@ -1024,7 +1024,7 @@ function SubstID(id_type, num_id, string_id)
 	if (initCall==1) then
 	    inFile=TRIM(PGLinputDir)//'\idTrcDipCas.TXT' ! // is the concatenation operator
 	    OPEN(50,FILE=inFile)
-        read(50,*)idCasDb(1)
+        read(50,*)
 	    do i=1,maxDb
 		    read(50,*,END=101)IdTrcDb(i),idDb(i),idCasDb(i)	!Read and store the id DB on first call only.
 		    cycle
