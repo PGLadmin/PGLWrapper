@@ -794,13 +794,13 @@ integer function QUERYMODEL(no, model_type, level, modelname)
     !The meaning of its 4 items:
     !Method ID; Pure compound support; Binary mixtures; Ternary mixtures; Exposed in public version
     logical :: public_version=.false.
-    integer,DIMENSION(5,23) :: Methods = RESHAPE([1,1,1,1,1, &
+    integer,DIMENSION(5,23) :: Methods = RESHAPE([1,1,2,4,1, &
         2,1,2,0,1, &
         3,1,2,0,0, &
         4,1,2,0,1, &
         5,1,2,0,1, &  !5
         6,1,2,0,0, &
-        7,1,4,0,0, &
+        7,1,2,4,0, &
         8,1,2,0,0, &
         9,1,2,0,0, &
         10,1,2,0,1, & !10
@@ -812,7 +812,7 @@ integer function QUERYMODEL(no, model_type, level, modelname)
         16,1,2,0,0, &
         17,1,2,0,17, &
         18,1,2,0,0, &
-        19,1,4,0,0, &
+        19,1,2,4,0, &
         20,1,2,0,0, &  !20
         21,1,2,0,0, &
         22,1,2,0,0, &
@@ -829,7 +829,7 @@ integer function QUERYMODEL(no, model_type, level, modelname)
                     else
                         QUERYMODEL=Methods(1,i)
                     end if
-                    model_type=Methods(j+1,i)
+                    model_type=Methods(j+1,i)+Methods(j+2,i)+Methods(j+3,i)
                     level=2
                     modelname=EosName(QUERYMODEL)
                     return
