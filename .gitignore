@@ -1,6 +1,7 @@
 *Debug/
 *Release/
 /Output/*.txt
+/Output/*.csv
 *.i90
 *.obj
 *.suo

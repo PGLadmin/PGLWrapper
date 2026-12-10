@@ -20,7 +20,6 @@
 
   // fortran formatter, use fprettify. findent is compiled in C++ and is not as portable due to runtime dependencies.
   "fortran.formatting.formatter": "fprettify",
-  "fortran.formatting.path": "${env:USERPROFILE}/Miniconda3/envs/fortran-tools/Scripts",
   "fortran.formatting.fprettifyArgs": [
     "--indent",
     "2"
