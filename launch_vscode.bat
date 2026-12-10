@@ -50,5 +50,22 @@ if errorlevel 1 exit /b %errorlevel%
 REM --- Change directory to the folder containing this .bat file ---
 cd /d "%~dp0"
 
+REM --- Add path to Fortran-tools scripts
+set "FORTRAN_ENV_FOUND="
+for %%D in (Miniforge3 miniconda3 anaconda3) do (
+    if not defined FORTRAN_ENV_FOUND (
+        if exist "%USERPROFILE%\%%D\envs\fortran-tools\Scripts" (
+            set "PATH=%USERPROFILE%\%%D\envs\fortran-tools\Scripts;%PATH%"
+            set "FORTRAN_ENV_FOUND=1"
+            echo fortran-tools env path was added.
+        )
+    )
+)
+
+if not defined FORTRAN_ENV_FOUND (
+    echo [WARNING] Could not find the 'fortran-tools' environment in Miniforge3, miniconda3, or anaconda3.
+    echo Fortran formatter path will not be found in VSCode.
+)
+
 REM --- Launch VS Code in this folder ---
 code .
